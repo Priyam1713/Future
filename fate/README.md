@@ -2,6 +2,10 @@
 
 FATE opens all 54 retained Future techniques in a consumer Gallery. Each room leads from its own instrument or source workflow to a native result. Eligible public studies and bounded chapters can be saved locally.
 
+## Block 21
+
+The Cabinet of Signs reads one, three or five Lenormand cards in draw order. Select a card for its 1903 meaning or a link to examine the two neighboring motifs. Historical conditions stay open where direction, distance or a person reference is required. My Fate keeps the line and its exact passages on this device when a visitor chooses to save it. [Lenormand coverage, sources and verification](evidence/block21-lenormand-foundation.md)
+
 ## Block 20
 
 Tarot opens a connected reading around the drawn cards. The three-card reading follows the opening, middle and closing positions, with source details available for each card and a bounded set of Waite rank recurrences. My Fate keeps the complete reading locally when a visitor chooses to save it. [Tarot coverage, sources and verification](evidence/block20-tarot-foundation.md)

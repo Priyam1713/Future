@@ -29,6 +29,7 @@ import {
 import { validNarrative, type Narrative } from "./narrative";
 import type { TarotSnapshot } from "../experiences/tarotEdition";
 import { tarotStory } from "../experiences/tarotStory";
+import { lenormandStory } from "../ritual/lenormandStory";
 import { TRANSIT_REFERENCE, type TransitSnapshot } from "../turning/contracts";
 import { validTransit } from "../turning/validation";
 import {
@@ -239,10 +240,11 @@ function editionFor(snapshot: Snapshot): Chapter["reference"] {
 }
 function narrativeMatches(value: unknown, snapshot: Snapshot): boolean {
   if (snapshot.profile === "turning-sky-v1" || !validNarrative(value, snapshot.oracle)) return false;
-  if (snapshot.oracle === 16) {
+  if (snapshot.oracle === 16 || snapshot.oracle === 17) {
     const content = (story: Narrative) => story.sections.map(({ id, title, passages }) =>
       [id, title, passages.map((p) => [p.title, p.text, p.coverage, p.rules])]);
-    return JSON.stringify(content(value)) === JSON.stringify(content(tarotStory(snapshot)));
+    const expected = snapshot.oracle === 16 ? tarotStory(snapshot) : lenormandStory(snapshot);
+    return JSON.stringify(content(value)) === JSON.stringify(content(expected));
   }
   if (snapshot.oracle !== 4) return true;
   const [life, expression, , , , cycles] = value.sections;

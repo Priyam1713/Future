@@ -1755,3 +1755,9 @@ Current policy: **80/20 practical cores**, permanently recorded in `AGENTS.md`; 
 - Tarot now connects the opening, middle and closing through their card-specific motifs. All 156 orientation entries and 56 secondary accounts remain accessible. Four Waite rank recurrence rules have direct source coverage. The Celtic consumer layout stays deferred.
 - My Fate saves the ordered narrative and source references beside earlier chapters. A persistent Chrome restart reopened the same passages and exact card orientations with zero API requests. Live and saved readings passed 200% browser zoom and automated accessibility checks.
 - Passed 124 FATE and nine Workbench browser tests, 2,727 unit and boundary tests, 3,515 CLI cases and 52 independent verifiers. Both production builds, dependency checks and the frozen inventory passed. Inspected screenshots and coverage are indexed in `fate/evidence/block20-acceptance.json`.
+
+## 2026-11-22 — FATE Block 21
+
+- The Cabinet of Signs reads one, three or five Lenormand cards in their native draw order. Visitors can select individual cards or consecutive links. The 1903 meanings remain source-direct, with Star/Clouds and Ring/person applications kept open.
+- My Fate saves the exact sequence, passages and references in schema 2. A restarted Chrome profile reopened both legacy and narrative chapters with zero API requests. The full-deck layout remains a research task for historical direction, facing, distance and person designations.
+- Passed 125 FATE and nine Workbench browser tests, 2,731 unit and boundary tests, 3,515 CLI cases and 52 independent verifiers. Both production builds, dependency checks and the frozen inventory passed. Source coverage and inspected captures are indexed in `fate/evidence/block21-acceptance.json`.

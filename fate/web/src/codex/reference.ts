@@ -141,7 +141,7 @@ export function chapterEvidence(chapter: Chapter): Evidence[] {
       sourceId: rules[0].id,
       url: rules[0].url,
       locator: rules[0].locator,
-      alternative: passage.coverage === "calculated" || passage.coverage === "unsupported",
+      alternative: ["calculated", "conditional", "unsupported"].includes(passage.coverage),
       rules,
     };
   }));

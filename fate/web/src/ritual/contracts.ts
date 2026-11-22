@@ -109,6 +109,27 @@ export type Passage = {
   citation: string;
   source_url: string;
 };
+export type LenormandNative = {
+  technique_id: 17;
+  profile: string;
+  spread: "one" | "three" | "five";
+  layout: { order: string };
+  sources: { id: string; edition: string }[];
+  readings: {
+    position: number;
+    orientation: string;
+    card: { id: string; number: number; name: string; meaning: {
+      rule_id: string; text: string; context: string; source_id: string; locator: string;
+    } };
+  }[];
+  combinations: {
+    card_ids: string[];
+    coverage: string;
+    convention: string;
+    direct_pair: { coverage: string };
+    direct_conditions: { rule_id: string; condition_verified: boolean }[];
+  }[];
+};
 export type RitualNative = {
   technique_id: number;
   profile: string;
@@ -130,7 +151,7 @@ export type RitualNative = {
   })[];
   limitations?: string[];
 };
-export type RitualEnvelope = { snapshot: RitualSnapshot; result: RitualNative };
+export type RitualEnvelope = { snapshot: RitualSnapshot; result: RitualNative | (RitualNative & LenormandNative) };
 
 export function validateRitual(
   s: Record<string, unknown>,

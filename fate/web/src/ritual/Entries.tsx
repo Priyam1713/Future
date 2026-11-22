@@ -20,7 +20,7 @@ export function OracleEntry({ busy, submit }: Props) {
           <i />
         </div>
         <div>
-          <h2>Lay your cards.</h2>
+          <h2>Choose the length of the line.</h2>
           <div className="ritual-choices" role="group" aria-label="Draw size">
             {[
               ["one", "One"],
@@ -36,7 +36,6 @@ export function OracleEntry({ busy, submit }: Props) {
               </button>
             ))}
           </div>
-          <p>Upright cards from the 36-card Lenormand collection.</p>
           <button
             className="primary"
             disabled={busy}

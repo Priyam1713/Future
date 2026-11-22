@@ -18,6 +18,7 @@ await build({
     "src/turning/snapshot.ts",
     "src/turning/validation.ts",
     "src/experiences/tarotStory.ts",
+    "src/ritual/lenormandStory.ts",
   ],
   outdir: "../../tmp/codex-tests",
   entryNames: "[name]",
@@ -41,6 +42,7 @@ const { baziNarrative } = await import(
 );
 const { personalCode } = await import(pathToFileURL(resolve("../../tmp/codex-tests/personalCode.mjs")));
 const { tarotStory, matchesLiveStory } = await import(pathToFileURL(resolve("../../tmp/codex-tests/tarotStory.mjs")));
+const { lenormandStory, matchesLenormand } = await import(pathToFileURL(resolve("../../tmp/codex-tests/lenormandStory.mjs")));
 class Memory {
   data = new Map();
   writes = 0;
@@ -69,6 +71,101 @@ const number = {
   personalYear: 3,
   lifePath: 8,
 };
+const lenormand = (...numbers) => ({ oracle: 17, profile: "lenormand-evening-world-1903-text-v1",
+  values: numbers.map((number) => `lenormand-${String(number).padStart(2, "0")}`) });
+
+test("Lenormand keeps all 36 pinned meanings and their qualifications", () => {
+  const { cards } = JSON.parse(readFileSync("../../knowledge/oracle_lenormand_v1.json", "utf8"));
+  assert.equal(Object.keys(cards).length, 36);
+  for (const { number, meaning } of Object.values(cards)) {
+    const snapshot = lenormand(number);
+    const narrative = lenormandStory(snapshot);
+    const saved = r.chapterFor({}, snapshot, narrative);
+    assert(r.validChapter(saved));
+    const [direct, qualification] = narrative.sections[0].passages;
+    assert.equal(direct.coverage, "direct");
+    assert.equal(direct.text, meaning.text);
+    assert.deepEqual(direct.rules, [meaning.rule_id]);
+    if (qualification) {
+      assert.equal(qualification.coverage, "conditional");
+      assert.equal(qualification.text, meaning.context);
+    }
+    assert.equal(ref.chapterEvidence(saved)[0].locator, meaning.locator);
+  }
+});
+
+test("Lenormand uses native order, manual transcripts and source identity", () => {
+  for (const filename of ["one", "three", "five", "manual"]) {
+    const native = JSON.parse(readFileSync(`../../data/oracle-${filename}.json`, "utf8"));
+    const snapshot = lenormand(...native.readings.map(({ card }) => card.number));
+    assert(matchesLenormand(snapshot, native));
+    const pairs = lenormandStory(snapshot).sections.filter(({ id }) => id.startsWith("pair"));
+    assert.deepEqual(pairs.map(({ title }) => title), native.combinations.map(({ card_ids }) =>
+      card_ids.map((id) => native.readings.find(({ card }) => card.id === id).card.name).join(" → ")));
+    for (const modify of [
+      (r) => r.sources[0].edition = "different source",
+      (r) => r.readings[0].card.meaning.context = "conflicting context",
+      (r) => delete r.readings[0].card.meaning,
+      (r) => r.layout.order = "right_to_left",
+      (r) => r.combinations.push({}),
+    ]) {
+      const changed = structuredClone(native);
+      modify(changed);
+      assert.equal(matchesLenormand(snapshot, changed), false, filename);
+    }
+  }
+});
+
+test("Lenormand reverses link order while leaving documented conditions open", () => {
+  const snapshot = lenormand(16, 6, 12, 25, 29);
+  const original = lenormandStory(snapshot);
+  const reversed = lenormandStory(lenormand(29, 25, 12, 6, 16));
+  assert.notEqual(original.sections[0].passages[0].text, reversed.sections[0].passages[0].text);
+  assert.deepEqual(original.sections.filter(({ id }) => id.startsWith("pair")).map(({ title }) => title),
+    ["Star → Clouds", "Clouds → Bird", "Bird → Ring", "Ring → Lady"]);
+  for (const numbers of [[16, 6, 12], [6, 16, 12]]) {
+    const condition = lenormandStory(lenormand(...numbers)).sections.find(({ id }) => id === "pair-1").passages[1];
+    assert.deepEqual(condition.rules, ["oracle.ew1903.star-clouds"]);
+    assert.equal(condition.coverage, "conditional");
+    assert.match(condition.text, /no measure of nearness/);
+  }
+  for (const numbers of [[28, 25, 12], [25, 28, 12], [29, 25, 12], [25, 29, 12]]) {
+    const condition = lenormandStory(lenormand(...numbers)).sections.find(({ id }) => id === "pair-1").passages[1];
+    assert.equal(condition.coverage, "conditional");
+    assert.match(condition.text, numbers[0] === 25 ? /page-left/ : /page-right/);
+    assert.match(condition.text, /No person card is designated/);
+  }
+  for (const snapshot of [lenormand(25, 12, 6), lenormand(25, 12, 28), lenormand(16, 12, 6)]) {
+    assert(lenormandStory(snapshot).sections.filter(({ id }) => id.startsWith("pair"))
+      .every(({ passages }) => passages.length === 1));
+  }
+});
+
+test("Lenormand schema 2 preserves a legacy chapter and rejects forged content, order and editions", () => {
+  const key = r.STORAGE_KEY;
+  const storage = new Memory();
+  const snapshot = lenormand(25, 29, 16, 6, 12);
+  const legacy = r.chapterFor({}, snapshot);
+  r.saveChapter(storage, legacy);
+  const current = r.chapterFor({}, snapshot, lenormandStory(snapshot));
+  r.saveChapter(storage, current);
+  assert.deepEqual(r.readDocument(storage), { schemaVersion: 2, chapters: [legacy, current] });
+  assert.doesNotMatch(storage.getItem(key), /"(seed|question|provider|replay|session)"/);
+  assert(ref.chapterEvidence(current).some((e) => e.sourceId === "oracle.ew1903.ring-direction" && e.alternative));
+  for (const edit of [
+    (c) => c.snapshot.values.reverse(),
+    (c) => c.snapshot.values[0] = c.snapshot.values[1],
+    (c) => c.snapshot.profile = "other-edition",
+    (c) => c.narrative.edition = "other-edition",
+    (c) => c.narrative.sections[2].passages[1].coverage = "direct",
+    (c) => c.narrative.sections[2].passages[0].text = "Forged sequence",
+    (c) => c.narrative.sections[2].passages[0].rules[0] = "oracle.ew1903.card.31",
+  ]) {
+    const changed = structuredClone(current);
+    edit(changed);
+    assert.equal(r.validChapter(changed), false);
+  }
+});
 const chapter = (snapshot = tarot) => ({
   id: crypto.randomUUID(),
   savedAt: "2026-11-19T02:00:00.000Z",

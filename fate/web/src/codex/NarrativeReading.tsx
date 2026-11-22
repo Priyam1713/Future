@@ -15,7 +15,7 @@ export function NarrativeReading({ narrative, title, context, illustration }: {
   const section = sections[active];
   const rules = [...new Set(section.passages.flatMap((passage) => passage.rules))];
   const room = technique === 1 ? "western" : technique === 4 ? "numerology"
-    : technique === 16 ? "tarot" : ROOMS[technique].slug;
+    : technique === 16 ? "tarot" : technique === 17 ? "lenormand" : ROOMS[technique].slug;
   return (
     <div className={`narrative-folio chamber-folio chamber-${room}`} data-motion="still">
       <header className="folio-heading">

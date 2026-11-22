@@ -37,8 +37,12 @@ async function save(page: Page, data: RitualEnvelope) {
   expect(stored.chapters[0].snapshot).toEqual(data.snapshot);
   expect(stored.chapters[0].reference).toBe("fate-ritual-wing-v1");
   expect(raw).not.toMatch(
-    /"(seed|replay|journal|narrative|context|description|observations|calibration|session)"/,
+    /"(seed|replay|journal|context|description|observations|calibration|session)"/,
   );
+  if (data.snapshot.oracle === 17) {
+    expect(stored.schemaVersion).toBe(2);
+    expect(stored.chapters[0].narrative.edition).toBe("fate-evening-world-sequence-v1");
+  } else expect(stored.chapters[0].narrative).toBeUndefined();
   expect(raw).not.toContain(notes);
   const posts: string[] = [];
   page.on("request", (req) => {
@@ -59,6 +63,7 @@ async function save(page: Page, data: RitualEnvelope) {
     readFileSync((await (await download).path())!, "utf8"),
   );
   expect(output.chapters[0].snapshot).toEqual(data.snapshot);
+  expect(output.chapters[0].narrative).toEqual(stored.chapters[0].narrative);
   expect(posts).toEqual([]);
   expect(JSON.stringify(output)).not.toContain(notes);
   writeFileSync(
@@ -76,10 +81,12 @@ async function save(page: Page, data: RitualEnvelope) {
     ) + "\n",
   );
 }
-test("opening Lenormand line shows five actual cards and their original illustrations", async ({
+test("the five-card Lenormand line preserves native order, artwork, links and replay", async ({
   page,
 }) => {
   await room(page, "oracle");
+  const request = { oracle: 17, input: { spread: "five", seed: "living-sequence-35" } };
+  await page.route("**/api/ritual-wing", (route) => route.continue({ postData: JSON.stringify(request) }));
   await page.getByRole("button", { name: "Five", exact: true }).click();
   const native = await report(page, "Draw the oracle cards");
   expect(new Set(native.snapshot.values).size).toBe(5);
@@ -96,9 +103,47 @@ test("opening Lenormand line shows five actual cards and their original illustra
       page.locator(".oracle-card").nth(i).locator("img"),
     ).toHaveAttribute("src", "/art/ritual-deck/" + expected + ".webp");
   }
-  await expect(page.locator(".oracle-reading h2")).toBeVisible();
+  await expect(page.locator(".sequence-overview h2")).toBeVisible();
+  await expect(page.locator('.sequence-card[data-center="true"]')).toHaveAttribute("data-card", native.snapshot.values[2]);
+  const rail = page.getByRole("group", { name: "Lenormand cards and adjacent links" });
+  await expect(rail.locator(".sequence-link")).toHaveCount(4);
+  await rail.getByRole("button", { name: "Read Star, card 2", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  const starClouds = rail.getByRole("button", { name: "Read link Star to Clouds", exact: true });
+  await expect(starClouds).toBeFocused();
+  await expect(starClouds).toHaveAttribute("aria-pressed", "true");
+  const inspector = page.locator(".sequence-inspector");
+  await expect(inspector.getByRole("heading", { name: "Star → Clouds" })).toBeVisible();
+  await expect(inspector).toContainText("The historical condition stays open.");
+  await inspector.getByText("Source and qualifications", { exact: true }).press("Enter");
+  await expect(inspector).toContainText("no measure of nearness");
+  const replay = await page.request.post("/api/ritual-wing", { data: request });
+  expect(await replay.json()).toEqual(native);
+  await page.getByText("Native reading export", { exact: true }).click();
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export full native reading", exact: true }).click();
+  expect(JSON.parse(readFileSync((await (await downloaded).path())!, "utf8"))).toEqual(native.result);
   await save(page, native);
   await expect(page.locator(".ritual-folio [data-card]")).toHaveCount(5);
+});
+
+test("Lenormand offers a single historical card and a separate three-card sequence", async ({ page }) => {
+  await room(page, "oracle");
+  await page.getByRole("button", { name: "One", exact: true }).click();
+  const single = await report(page, "Draw the oracle cards");
+  await page.getByRole("button", { name: "Reveal card 1", exact: true }).press("Enter");
+  await expect(page.locator(".sequence-card")).toHaveAttribute("data-card", single.snapshot.values[0]);
+  await expect(page.locator(".sequence-coverage")).toHaveText("Source-grounded passage");
+  await expect(page.locator(".sequence-link")).toHaveCount(0);
+  await page.getByRole("button", { name: /Start a fresh visit/ }).click();
+  await report(page, "Draw the oracle cards");
+  await page.getByRole("button", { name: "Reveal the full line", exact: true }).press("Enter");
+  await expect(page.locator(".sequence-card")).toHaveCount(3);
+  await expect(page.locator(".sequence-link")).toHaveCount(2);
+  await expect(page.locator(".sequence-overview")).toBeVisible();
+  await expect(page.locator(".sequence-card").first()).toBeFocused();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
 });
 test("Pendulum motion model does not feed either native response mode", async ({
   page,

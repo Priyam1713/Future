@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Oracle } from "../hooks/useOracle";
 import { chapterFor } from "../codex/records";
 import { api } from "../types";
-import { RITUAL_ROOMS, type RitualEnvelope, type RitualId } from "./contracts";
+import { RITUAL_ROOMS, type LenormandNative, type RitualEnvelope, type RitualId } from "./contracts";
 import { RitualEntry } from "./Entries";
 import { RitualReading, SourceDepth } from "./Readings";
+import { LivingSequence } from "./LivingSequence";
+import { lenormandStory, matchesLenormand } from "./lenormandStory";
+import type { Narrative } from "../codex/narrative";
 
 const storageText: Record<RitualId, string> = {
-  17: "Keep just the selected card IDs in their original order.",
+  17: "Keep the cards in order, with the reading and its source references.",
   20: "Keep the symbolic category and whether it came from a digital draw or a manual report.",
   21: "Keep the Crystal Ball guide only. Your observations and session inputs stay outside My Fate.",
   22: "Keep the Mirror Scrying guide only. Your observations and session inputs stay outside My Fate.",
@@ -18,11 +21,13 @@ const storageText: Record<RitualId, string> = {
 function SaveRitual({
   data,
   oracle,
+  narrative,
 }: {
   data: RitualEnvelope;
   oracle: Oracle;
+  narrative?: Narrative;
 }) {
-  const chapter = chapterFor(data.result, data.snapshot);
+  const chapter = chapterFor(data.result, data.snapshot, narrative);
   const saved = oracle.codex.chapters.some((c) => c.id === chapter.id);
   const [error, setError] = useState(false);
   return (
@@ -151,6 +156,8 @@ export default function RitualScreen({
     );
   }
   const still = oracle.paused || oracle.reduced;
+  const sequence = data && id === 17 && matchesLenormand(data.snapshot, data.result as LenormandNative)
+    ? lenormandStory(data.snapshot) : undefined;
   return (
     <div
       className={`ritual-room page-enter ritual-${room.slug}`}
@@ -205,17 +212,20 @@ export default function RitualScreen({
           ref={resultTarget}
           aria-label={room.name + " reading"}
         >
-          <RitualReading
+          {sequence ? <LivingSequence snapshot={data.snapshot} narrative={sequence} live
+            complete={complete} cue={() => oracle.sound.cue("reveal")} /> : id !== 17 && <RitualReading
             s={data.snapshot}
             native={data.result}
             still={still}
             complete={complete}
             cue={() => oracle.sound.cue("reveal")}
-          />
-          {finished && (
+          />}
+          {(finished || (id === 17 && !sequence)) && (
             <>
-              <SourceDepth s={data.snapshot} />
-              <SaveRitual data={data} oracle={oracle} />
+              {id !== 17 && <SourceDepth s={data.snapshot} />}
+              {id === 17 && !sequence
+                ? <p role="status">This result is outside the connected edition. The full native reading is available below.</p>
+                : <SaveRitual data={data} oracle={oracle} narrative={sequence} />}
               <details className="ritual-depth">
                 <summary>Native reading export</summary>
                 <p>

@@ -1,0 +1,56 @@
+{
+  "baseline": "53837d4",
+  "edition": "fate-evening-world-sequence-v1",
+  "sourceDirect": {
+    "uprightCardMeanings": 36,
+    "fulfilledHistoricalPairApplications": 0
+  },
+  "editorial": {
+    "one": { "cards": 1, "adjacentLinks": 0 },
+    "three": { "cards": 3, "adjacentLinks": 2 },
+    "five": { "cards": 5, "adjacentLinks": 4 },
+    "order": "Native draw order, left to right"
+  },
+  "historicalConditions": [
+    "Star/Clouds in either order, with historical distance unresolved",
+    "Ring with Gentleman or Lady on either page side, with historical viewpoint, person designation and distance unresolved",
+    "Individual card qualifiers preserve conflicting circumstances, favorable and unfavorable surroundings, and unknown image facing"
+  ],
+  "deferred": "Full-deck 8+8+8+8+4 layout. The printed geometry is documented. Distance, facing, viewpoint and person-reference adjudication remain unresolved.",
+  "verification": {
+    "nativeUnit": 2522,
+    "workbenchUnit": 77,
+    "fateUnit": 92,
+    "codexNode": 40,
+    "fateBrowser": {
+      "passed": 125,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "durationSeconds": 692.23
+    },
+    "workbenchBrowser": 9,
+    "cliCases": 3515,
+    "independentVerifiers": 52,
+    "protectedNativeFilesVerified": 576,
+    "gates": [
+      "FATE and Workbench production builds",
+      "Frozen inventory workbook and exclusions",
+      "Frozen Ritual Wing archive",
+      "Python dependency audit and pip check",
+      "FATE and Workbench npm audits"
+    ]
+  },
+  "checks": [
+    "All 36 direct card paraphrases, identifiers, locators and qualifications match the pinned edition.",
+    "Native one, three, five and manual transcript fixtures retain edge order and fail closed on altered or missing source records.",
+    "Reverse-order synthetic lines, both Star/Clouds directions, Ring with 28 and 29 in either order, and nonadjacent or missing person cases preserve abstention.",
+    "A seeded browser draw exports the exact native response and reproduces it on replay.",
+    "Schema-2 narratives round-trip in mixed storage with legacy chapters. Rule tampering, duplicate cards, private fields and invalid editions are rejected.",
+    "Chrome restarts with identical saved passages, order and references and zero API requests.",
+    "Keyboard, selected cards and links, both neighbors visible on mobile, reduced motion, automated WCAG A and AA scans, and 200% Chrome zoom.",
+    "Desktop, mobile and reopened folio captures individually inspected."
+  ],
+  "scopeRecord": "fate/evidence/block21-lenormand-foundation.md",
+  "media": "fate/evidence/block21-lenormand-media.json"
+}
