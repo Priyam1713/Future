@@ -16,6 +16,9 @@ import {
 import { chamberEvidence, chapterName } from "./reference";
 import { JadePillars, Sources, VedicDial } from "./ChartInstruments";
 import { Coins, Stones } from "./CastInstruments";
+import { BookOfChanges } from "./BookOfChanges";
+import { ichingStory, matchesIChing, type IChingNative } from "./ichingStory";
+import type { Narrative } from "../codex/narrative";
 
 export function Instrument({
   snapshot,
@@ -24,6 +27,7 @@ export function Instrument({
   frames,
   oracle,
   complete,
+  narrative,
 }: {
   snapshot: ChamberContext;
   envelope?: ChamberEnvelope;
@@ -31,6 +35,7 @@ export function Instrument({
   frames?: boolean;
   oracle?: Oracle;
   complete?: () => void;
+  narrative?: Narrative;
 }) {
   const cue = () => oracle?.sound.cue("reveal");
   switch (snapshot.oracle) {
@@ -49,10 +54,15 @@ export function Instrument({
     case 3:
       return <JadePillars s={snapshot} compact={compact} native={envelope?.result} />;
     case 18:
+      if (envelope) {
+        return narrative
+          ? <BookOfChanges snapshot={snapshot} narrative={narrative}
+              cast={envelope.result.replay?.casting?.raw} cue={cue} complete={complete} />
+          : <p role="status">This result is outside the connected edition. Its full native export is available below.</p>;
+      }
       return (
         <Coins
           s={snapshot}
-          cast={envelope?.result.replay?.casting?.raw}
           compact={compact}
           cue={cue}
           complete={complete}
@@ -85,9 +95,11 @@ function download(data: object, name: string) {
 function Save({
   envelope,
   oracle,
+  narrative,
 }: {
   envelope: ChamberEnvelope;
   oracle: Oracle;
+  narrative?: Narrative;
 }) {
   const chapter = useMemo(() => {
     const { snapshot, result, jyotish_reading } = envelope;
@@ -95,9 +107,9 @@ function Save({
       return chapterFor(result, vedicGeometry(snapshot),
         jyotish_reading && jyotishNarrative(snapshot, jyotish_reading));
     return chapterFor(result, snapshot,
-      snapshot.oracle === 3 ? baziNarrative(snapshot, result) : undefined);
-  }, [envelope]);
-  const unavailable = (envelope.snapshot.oracle === 2 || envelope.snapshot.oracle === 3) &&
+      snapshot.oracle === 3 ? baziNarrative(snapshot, result) : narrative);
+  }, [envelope, narrative]);
+  const unavailable = [2, 3, 18].includes(envelope.snapshot.oracle) &&
     !chapter.narrative;
   const saved = oracle.codex.chapters.some((c) => c.id === chapter.id);
   const [error, setError] = useState("");
@@ -110,7 +122,9 @@ function Save({
           ? "This keeps the D1 and D9 chart, sourced passages and period lords. Chart positions remain personal. Birth details, the selected timing date and all period dates stay outside this chapter."
           : envelope.snapshot.oracle === 3
             ? "This keeps the Day Master, Four Pillars, clock convention and sourced relationships. These are personal. Birth details and solar-term instants stay outside this chapter."
-            : "This keeps only the selected symbols and their order."}{" "}
+            : envelope.snapshot.oracle === 18
+              ? "This keeps the six values, both figure identities, the connected reading and its sources. Coin faces and questions stay outside the chapter."
+              : "This keeps only the selected symbols and their order."}{" "}
         Replay seeds and Gemini commentary are excluded.
       </p>
       {(error || unavailable) && <p role="alert">{error || "This interpretation edition is unavailable for saving."}</p>}
@@ -299,6 +313,15 @@ export default function ChamberScreen({
     navigator.hardwareConcurrency <= 2 ||
     ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <=
       2;
+  const iching = useMemo(() => {
+    if (envelope?.snapshot.oracle !== 18) return undefined;
+    const { snapshot, result } = envelope;
+    const cast = result.replay?.casting?.raw;
+    if (cast?.length !== 6 || !cast.every((row, i) =>
+      Array.isArray(row) && row.length === 3 && row.every((bit) => bit === 0 || bit === 1) &&
+      row.reduce((sum, bit) => sum + bit, 6) === snapshot.values[i])) return undefined;
+    return matchesIChing(snapshot, result as unknown as IChingNative) ? ichingStory(snapshot) : undefined;
+  }, [envelope]);
   return (
     <div
       className={"chamber-room page-enter chamber-" + room.slug}
@@ -401,7 +424,7 @@ export default function ChamberScreen({
             <div>
               <h2>
                 {id === 18
-                  ? "Let the first line fall."
+                  ? "Begin with three coins."
                   : "Choose how many stones to turn."}
               </h2>
               {id === 19 && (
@@ -426,7 +449,7 @@ export default function ChamberScreen({
               )}
               <p>
                 {id === 18
-                  ? "Six digital casts, each with three coins. You can turn each line at your own pace."
+                  ? "The digital three-coin method draws all six lines at once. Reveal the finished cast from the bottom up."
                   : "One focus, or a three-stone layout for situation, challenge and reflection."}
               </p>
               <button
@@ -466,11 +489,12 @@ export default function ChamberScreen({
             envelope={envelope}
             oracle={oracle}
             complete={complete}
+            narrative={iching}
           />
-          {finished && (
+          {(finished || (envelope.snapshot.oracle === 18 && !iching)) && (
             <>
-              <Save envelope={envelope} oracle={oracle} />
-              {oracle.gemini && request && (
+              {(finished || iching) && <Save envelope={envelope} oracle={oracle} narrative={iching} />}
+              {finished && oracle.gemini && request && (
                 <Commentary draw={request} receipt={envelope.receipt} />
               )}
               <details className="chamber-depth">

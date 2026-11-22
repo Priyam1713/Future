@@ -19,6 +19,7 @@ await build({
     "src/turning/validation.ts",
     "src/experiences/tarotStory.ts",
     "src/ritual/lenormandStory.ts",
+    "src/chambers/ichingStory.ts",
   ],
   outdir: "../../tmp/codex-tests",
   entryNames: "[name]",
@@ -43,6 +44,7 @@ const { baziNarrative } = await import(
 const { personalCode } = await import(pathToFileURL(resolve("../../tmp/codex-tests/personalCode.mjs")));
 const { tarotStory, matchesLiveStory } = await import(pathToFileURL(resolve("../../tmp/codex-tests/tarotStory.mjs")));
 const { lenormandStory, matchesLenormand } = await import(pathToFileURL(resolve("../../tmp/codex-tests/lenormandStory.mjs")));
+const { ichingStory, matchesIChing } = await import(pathToFileURL(resolve("../../tmp/codex-tests/ichingStory.mjs")));
 class Memory {
   data = new Map();
   writes = 0;
@@ -73,6 +75,94 @@ const number = {
 };
 const lenormand = (...numbers) => ({ oracle: 17, profile: "lenormand-evening-world-1903-text-v1",
   values: numbers.map((number) => `lenormand-${String(number).padStart(2, "0")}`) });
+
+const ichingArchive = JSON.parse(readFileSync("../../knowledge/iching_legge1882_v1.json", "utf8"));
+const ichingPatterns = JSON.parse(readFileSync("../../tests/fixtures/iching_structure_reference.json", "utf8")).patterns_by_king_wen;
+const ichingSnapshot = (values, figures) => ({ oracle: 18, profile: ichingArchive.profile, values, figures });
+
+test("I Ching binds every state combination to the independently transcribed figure identities and direct passages", () => {
+  const counts = new Set();
+  const rules = new Set();
+  const allowed = new Map(ichingPatterns.map((pattern, i) => [pattern, i + 1]));
+  for (let word = 0; word < 4096; word++) {
+    const values = Array.from({ length: 6 }, (_, i) => 6 + ((word >> (i * 2)) & 3));
+    const initial = values.map((n) => n === 7 || n === 9 ? "1" : "0").join("");
+    const relating = values.map((n) => n === 6 || n === 7 ? "1" : "0").join("");
+    const figures = [allowed.get(initial), allowed.get(relating)];
+    const snapshot = ichingSnapshot(values, figures);
+    const lines = values.flatMap((n, i) => n === 6 || n === 9 ? [i + 1] : []);
+    const story = ichingStory(snapshot);
+    const source = ichingArchive.hexagrams[figures[0]];
+    assert.deepEqual(story.sections.filter(({ id }) => id.startsWith("line-")).map(({ id }) => Number(id.slice(5))), lines);
+    for (const position of lines) {
+      const passage = story.sections.find(({ id }) => id === `line-${position}`).passages[0];
+      assert.equal(passage.text, source.lines[position - 1].text);
+      rules.add(passage.rules[0]);
+    }
+    assert.equal(story.sections[1].passages[0].text, source.judgment.text);
+    const later = story.sections.find(({ id }) => id === "relating");
+    assert.equal(later?.passages[0].text, lines.length ? ichingArchive.hexagrams[figures[1]].judgment.text : undefined);
+    if (initial !== relating) {
+      const inverse = values.map((n) => n === 6 ? 9 : n === 9 ? 6 : n);
+      assert(r.validSnapshot(ichingSnapshot(inverse, [...figures].reverse())));
+    }
+    assert(r.validChapter(r.chapterFor({}, snapshot, story)), values.join(","));
+    counts.add(lines.length);
+    rules.add(source.judgment.rule_id);
+  }
+  assert.deepEqual([...counts].sort(), [0, 1, 2, 3, 4, 5, 6]);
+  assert.equal(rules.size, 448);
+});
+
+test("I Ching live reports retain all-moving policy, trigrams, native textual alternatives and specials", () => {
+  for (const name of ["manual-known", "no-moving", "one-moving", "multiple-moving", "all-moving-1", "all-moving-2", "variant-64"]) {
+    const native = JSON.parse(readFileSync(`../../data/iching-${name}.json`, "utf8"));
+    const c = native.calculation;
+    const snapshot = ichingSnapshot(c.values, [c.initial.number, c.resulting.number]);
+    assert(matchesIChing(snapshot, native), name);
+    const story = ichingStory(snapshot);
+    assert.equal(story.sections.find(({ id }) => id === "special")?.passages[0].text,
+      native.special_all_changing?.text, name);
+    assert.equal(story.sections.find(({ id }) => id === "alternative")?.passages[0].text, native.variants[0]?.text, name);
+    for (const mutate of [
+      (n) => n.source.edition = "different source",
+      (n) => n.reading_policy.id = "prefer-upper",
+      (n) => n.calculation.initial.judgment.text = "changed judgment",
+      (n) => n.calculation.resulting.trigrams[0].id = "different trigram",
+      (n) => n.calculation.trace.reverse(),
+      (n) => n.changing_line_texts.push({ position: 6 }),
+    ]) {
+      const forged = structuredClone(native);
+      mutate(forged);
+      assert(!matchesIChing(snapshot, forged), name);
+    }
+  }
+});
+
+test("I Ching schema 2 binds every passage and preserves compact legacy chapters", () => {
+  const snapshot = ichingSnapshot([6, 7, 6, 7, 8, 7], [64, 14]);
+  assert(r.validSnapshot(snapshot));
+  const storage = new Memory();
+  const old = r.chapterFor({}, snapshot);
+  const saved = r.chapterFor({}, snapshot, ichingStory(snapshot));
+  r.saveChapter(storage, old);
+  r.saveChapter(storage, saved);
+  assert.deepEqual(r.readDocument(storage), { schemaVersion: 2, chapters: [old, saved] });
+  assert.doesNotMatch(storage.getItem(r.STORAGE_KEY), /"(seed|raw|question|replay|receipt|commentary|token)"/);
+  assert(ref.chapterEvidence(saved).some((item) => item.sourceId === "iching.legge1882.64.line3.dispute" && item.alternative));
+  for (const edit of [
+    (c) => c.snapshot.values.reverse(),
+    (c) => c.narrative.sections.reverse(),
+    (c) => c.narrative.edition = "wrong-source",
+    (c) => c.narrative.sections[1].passages[0].rules[0] = "iching.legge1882.01.judgment",
+    (c) => c.narrative.sections[1].passages[0].text += " altered",
+    (c) => c.narrative.sections.pop(),
+  ]) {
+    const changed = structuredClone(saved);
+    edit(changed);
+    assert(!r.validChapter(changed));
+  }
+});
 
 test("Lenormand keeps all 36 pinned meanings and their qualifications", () => {
   const { cards } = JSON.parse(readFileSync("../../knowledge/oracle_lenormand_v1.json", "utf8"));

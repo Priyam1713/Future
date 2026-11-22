@@ -1,0 +1,53 @@
+{
+  "baseline": "8152b00",
+  "edition": "fate-legge-changes-v1",
+  "nativeProfile": "legge-1882-scan-text-v1",
+  "readingPolicy": "all_moving_lines_v1",
+  "sourceDirect": {
+    "kingWenFigures": 64,
+    "judgments": 64,
+    "ordinaryLinePassages": 384,
+    "allChangingPassages": 2
+  },
+  "editorial": "Both judgment themes, the change count and positions, the occupied trigrams and bounded vocabulary from the actual moving passages. A steady figure uses a single judgment.",
+  "sourceExceptions": ["Printed and conjectured readings of hexagram 64 line 3 are separate.", "Selective original scan checks and the frozen normalization record define transcription assurance."],
+  "deferred": ["Manual consumer entry", "Yarrow-marginal consumer casting", "Separately versioned historical precedence", "Full diplomatic collation"],
+  "buildObservation": "The production entry bundle is 186.92 kB gzip, compared with 148.69 kB in Block 21. The larger pinned Legge archive is available for synchronous local validation. Vite reports its chunk-size advisory.",
+  "verification": {
+    "nativeUnit": 2522,
+    "workbenchUnit": 77,
+    "fateUnit": 92,
+    "codexNode": 43,
+    "fateBrowser": {
+      "passed": 126,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "durationSeconds": 649.91
+    },
+    "workbenchBrowser": 9,
+    "cliCases": 3515,
+    "independentVerifiers": 52,
+    "protectedNativeFilesVerified": 576,
+    "changingLineCounts": [0, 1, 2, 3, 4, 5, 6],
+    "castCombinations": 4096,
+    "gates": [
+      "FATE and Workbench production builds",
+      "Frozen inventory workbook and exclusions",
+      "Frozen Four Chambers archive",
+      "Python dependency audit and pip check",
+      "FATE and Workbench npm audits"
+    ]
+  },
+  "checks": [
+    "Every cast combination binds its King Wen numbers to the independent Plate I transcription and its applicable exact source passages. Reverse transformations preserve identity.",
+    "All eight trigram identities, the two special cases and the unresolved 64.3 variant are covered by native fixtures and projection checks.",
+    "Seeded browser result matches the whole native export and the same request replay. The six reveal actions make only one cast request.",
+    "Mixed schema 1 and schema 2 survive a persistent Chrome restart with exact views and zero API requests. Raw coin faces, question, seed and receipt are excluded.",
+    "Strict rule, edition, content and order checks, malformed and oversized Codex handling.",
+    "Keyboard selection, top-down diagram semantics, 390px viewport, reduced motion, desktop and actual 200% Chrome zoom with automated WCAG A and AA scans.",
+    "Desktop, mobile and reopened chapter screenshots and the mobile transition recording inspected."
+  ],
+  "scopeRecord": "fate/evidence/block22-iching-foundation.md",
+  "media": "fate/evidence/block22-iching-media.json"
+}

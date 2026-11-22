@@ -1761,3 +1761,9 @@ Current policy: **80/20 practical cores**, permanently recorded in `AGENTS.md`; 
 - The Cabinet of Signs reads one, three or five Lenormand cards in their native draw order. Visitors can select individual cards or consecutive links. The 1903 meanings remain source-direct, with Star/Clouds and Ring/person applications kept open.
 - My Fate saves the exact sequence, passages and references in schema 2. A restarted Chrome profile reopened both legacy and narrative chapters with zero API requests. The full-deck layout remains a research task for historical direction, facing, distance and person designations.
 - Passed 125 FATE and nine Workbench browser tests, 2,731 unit and boundary tests, 3,515 CLI cases and 52 independent verifiers. Both production builds, dependency checks and the frozen inventory passed. Source coverage and inspected captures are indexed in `fate/evidence/block21-acceptance.json`.
+
+## 2026-11-22 — FATE Block 22
+
+- The Book of Changes reveals the native three-coin cast from the bottom up. Selectable strokes connect both figures with Legge’s judgments and all applicable line passages. Hexagram 64.3 retains the printed passage and the disputed reading. Both all-changing passages remain available.
+- My Fate saves the six values, both figures and the exact reading in schema 2. Legacy views stay available. The browser uses the existing three-coin method and all-moving-lines policy. Manual and yarrow-marginal casting remain native options.
+- Passed 126 FATE and nine Workbench browser tests, 2,734 unit and boundary tests, 3,515 CLI cases and 52 independent verifiers. Both builds, dependency checks and the frozen inventory passed. All 4,096 cast combinations and the inspected browser captures are indexed in `fate/evidence/block22-acceptance.json`.

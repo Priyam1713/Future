@@ -77,7 +77,7 @@ async function save(page: Page, native: Env) {
     expect(raw).not.toContain(native.result.solar_month.start_inclusive.utc);
     expect(raw).not.toContain(native.result.solar_month.end_exclusive.utc);
   }
-  expect(document.schemaVersion).toBe(oracle === 2 || oracle === 3 ? 2 : 1);
+  expect(document.schemaVersion).toBe([2, 3, 18].includes(oracle) ? 2 : 1);
   expect(raw).not.toMatch(
     /"(birth|local|zone|latitude|longitude|target|seed|replay|receipt|commentary|casting|question)"/,
   );
@@ -105,7 +105,12 @@ async function save(page: Page, native: Env) {
   expect(exported.chapters[0].snapshot).toEqual(saved.snapshot);
   expect(exported.chapters[0].narrative).toEqual(saved.narrative);
   expect(exported.chapters[0].source_readings.length).toBeGreaterThan(0);
-  if (saved.narrative) {
+  if (oracle === 18) {
+    const folio = page.locator(".changes-folio");
+    expect(saved.narrative.edition).toBe("fate-legge-changes-v1");
+    await expect(folio.locator(".change-overview > p").first()).toHaveText(saved.narrative.sections[0].passages[0].text);
+    await expect(folio.locator(".chamber-quote")).toHaveText(saved.narrative.sections[1].passages[0].text);
+  } else if (saved.narrative) {
     const folio = page.locator(".narrative-folio");
     for (const [i, section] of saved.narrative.sections.entries()) {
       await folio.getByRole("combobox", { name: "Reading section", exact: true }).selectOption(String(i));
@@ -246,17 +251,25 @@ test("six native coin strokes reveal bottom-up, preserve values, and reopen the 
   page,
 }) => {
   await loadRoom(page, "iching");
+  const request = { oracle: 18, seed: "book-of-changes-389" };
+  let browserDraws = 0;
+  await page.route("**/api/chambers", (route) => {
+    browserDraws++;
+    return route.continue({ postData: JSON.stringify(request) });
+  });
   const native = await calculate(page, "Begin the six-line cast");
   const { calculation, replay } = native.result;
+  expect(await page.locator(".change-stroke").evaluateAll((nodes) => nodes.map((el) => el.dataset.line)))
+    .toEqual(["6", "5", "4", "3", "2", "1"]);
   for (let i = 0; i < 6; i++) {
     await page
-      .getByRole("button", { name: "Cast line " + (i + 1), exact: true })
+      .getByRole("button", { name: "Reveal line " + (i + 1), exact: true })
       .click();
     await expect(page.locator('[data-line="' + (i + 1) + '"]')).toHaveAttribute(
       "data-value",
       String(calculation.values[i]),
     );
-    await expect(page.locator(".three-coins")).toHaveAttribute(
+    if (i < 5) await expect(page.locator(".three-coins")).toHaveAttribute(
       "aria-label",
       replay.casting.raw[i]
         .map((bit: number) => (bit ? "Heads" : "Tails"))
@@ -266,6 +279,17 @@ test("six native coin strokes reveal bottom-up, preserve values, and reopen the 
   await expect(page.locator(".chamber-quote")).toHaveText(
     calculation.initial.judgment.text,
   );
+  expect(browserDraws).toBe(1);
+  expect(calculation.initial.number).toBe(64);
+  const upperChange = page.locator('button[data-line="3"]');
+  await expect(upperChange).toHaveAccessibleName(/changing from yin to yang/);
+  await upperChange.press("Enter");
+  await expect(upperChange).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".chamber-quote")).toHaveText(native.result.changing_line_texts[1].text);
+  await page.getByText("Hexagram 64 · line 3 · disputed wording", { exact: true }).press("Enter");
+  await expect(page.locator(".change-extra")).toContainText("missing negative");
+  await upperChange.press("ArrowDown");
+  await expect(page.locator('button[data-line="1"]')).toBeFocused();
   if (calculation.moving_lines.length) {
     await page
       .getByRole("button", { name: "Relating figure", exact: true })
@@ -280,10 +304,31 @@ test("six native coin strokes reveal bottom-up, preserve values, and reopen the 
       calculation.resulting.judgment.text,
     );
   }
+  const repeated = await page.request.post("/api/chambers", { data: request });
+  expect((await repeated.json()).result).toEqual(native.result);
+  await page.getByText("Calculation, conventions & export", { exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export full native reading", exact: true }).click();
+  const { readFile } = await import("node:fs/promises");
+  expect(JSON.parse(await readFile((await (await download).path())!, "utf8"))).toEqual(native.result);
   await save(page, native);
-  await expect(page.locator(".chamber-folio .ink-caption")).toContainText(
+  await expect(page.locator(".chamber-folio .change-figure-title")).toContainText(
     calculation.initial.name,
   );
+});
+
+test("I Ching opens a complete single-figure reading when all lines are steady", async ({ page }) => {
+  await loadRoom(page, "iching");
+  await page.route("**/api/chambers", (route) => route.continue({
+    postData: JSON.stringify({ oracle: 18, seed: "book-of-changes-22" }),
+  }));
+  const native = await calculate(page, "Begin the six-line cast");
+  expect(native.result.calculation.moving_lines).toEqual([]);
+  for (let i = 1; i <= 6; i++) await page.getByRole("button", { name: `Reveal line ${i}`, exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Reading the figure" })).toBeFocused();
+  await expect(page.locator(".chamber-quote")).toHaveText(native.result.calculation.initial.judgment.text);
+  await expect(page.getByRole("button", { name: "Relating figure" })).toHaveCount(0);
+  await expect(page.locator(".change-stroke[aria-pressed]")).toHaveCount(0);
 });
 test("Elder Futhark stones reveal actual IDs, with history separate from modern prompts", async ({
   page,

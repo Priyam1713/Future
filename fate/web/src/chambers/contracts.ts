@@ -28,7 +28,7 @@ export const ROOMS = {
     title: "The Book of Changes",
     index: "Three coins & six lines",
     prompt:
-      "Cast three coins for each line. Read the figure from the bottom up, then watch its changing lines reveal a second perspective.",
+      "Reveal your six lines from the bottom up. Follow each change from the initial figure to the figure it forms.",
   },
   19: {
     slug: "runes",

@@ -207,7 +207,7 @@ export function CelestialBook({
                 </p>
               )}
             </details>
-            {current && current.narrative?.technique !== 16 && current.narrative?.technique !== 17 && (
+            {current && ![16, 17, 18].includes(current.narrative?.technique ?? 0) && (
               <div className="folio-desktop-art">
                 <ChapterIllustration chapter={current} />
                 <p className="folio-plate">

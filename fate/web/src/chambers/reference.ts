@@ -1,12 +1,12 @@
-import data from "./reference-v1.json";
+import { vedic, bazi, runes } from "./reference-v1.json";
 import type { Evidence } from "../codex/reference";
 import type { ChamberContext, CoinSnapshot } from "./contracts";
+import { ichingFigure, ichingSource, isMoving } from "./ichingEdition";
 
-export const { vedic, bazi, iching, runes } = data;
+export { vedic, bazi, runes, isMoving };
 export const pillarNames = ["year", "month", "day", "hour"] as const;
 export const stone = (id: string) => runes.stones.find((row) => row.id === id)!;
-export const figure = (n: number) => iching.figures[n - 1];
-export const isMoving = (value: number) => value === 6 || value === 9;
+export const figure = ichingFigure;
 type Source = { id: string; url: string | null; author: string };
 type Text = { text: string; source_id: string; locator: string };
 
@@ -34,7 +34,7 @@ export function coinTexts(snapshot: CoinSnapshot) {
     isMoving(value)
       ? [
           citation("Changing line " + (i + 1), initial.lines[i], [
-            iching.source,
+            ichingSource,
           ]),
         ]
       : [],
@@ -42,7 +42,7 @@ export function coinTexts(snapshot: CoinSnapshot) {
   if (moving.length === 6 && initial.special_all_changing)
     moving.push(
       citation("All six lines change", initial.special_all_changing, [
-        iching.source,
+        ichingSource,
       ]),
     );
   return { initial, resulting, moving };
@@ -105,7 +105,7 @@ export function chamberEvidence(s: ChamberContext): Evidence[] {
       const { initial, resulting, moving } = coinTexts(s);
       return [
         citation("Initial judgment · " + initial.name, initial.judgment, [
-          iching.source,
+          ichingSource,
         ]),
         ...moving,
         ...(initial.number !== resulting.number
@@ -113,7 +113,7 @@ export function chamberEvidence(s: ChamberContext): Evidence[] {
               citation(
                 "Relating judgment · " + resulting.name,
                 resulting.judgment,
-                [iching.source],
+                [ichingSource],
               ),
             ]
           : []),

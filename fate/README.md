@@ -2,6 +2,10 @@
 
 FATE opens all 54 retained Future techniques in a consumer Gallery. Each room leads from its own instrument or source workflow to a native result. Eligible public studies and bounded chapters can be saved locally.
 
+## Block 22
+
+The Book of Changes reveals one seeded three-coin cast from the bottom up. Select a changing stroke for its passage, then switch figures to see how all marked strokes transform. My Fate can keep the six values, both figures and the exact reading with its source references. [I Ching coverage, sources and verification](evidence/block22-iching-foundation.md)
+
 ## Block 21
 
 The Cabinet of Signs reads one, three or five Lenormand cards in draw order. Select a card for its 1903 meaning or a link to examine the two neighboring motifs. Historical conditions stay open where direction, distance or a person reference is required. My Fate keeps the line and its exact passages on this device when a visitor chooses to save it. [Lenormand coverage, sources and verification](evidence/block21-lenormand-foundation.md)
