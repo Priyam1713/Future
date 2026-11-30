@@ -48,6 +48,21 @@ class RecognitionTests(unittest.TestCase):
         from fate.palm_lab import recognition as pipeline
         cls.pipeline = pipeline
 
+    def test_side_edge_requires_narrow_pose_and_continuous_pixel_boundary(self):
+        from fate.palm_lab.hand_views import trace_side_edge
+
+        p = self.pipeline
+        joints = p.np.zeros((21, 2))
+        joints[[0, 4, 5, 9, 17]] = [[200, 390], [132, 260], [172, 158], [200, 150], [216, 155]]
+        image = p.np.full((440, 380, 3), 205, dtype=p.np.uint8)
+        self.assertEqual(trace_side_edge(image, joints), (None, "side_edge_unclear"))
+        image[125:405, 155:250] = 95
+        path, flag = trace_side_edge(image, joints)
+        self.assertIsNone(flag)
+        self.assertTrue(all(abs(x * 380 - 250) < 8 for x, _ in path))
+        joints[5, 0] = 65
+        self.assertEqual(trace_side_edge(image, joints), (None, "side_too_frontal"))
+
     def test_pixels_generate_three_paths_with_no_landmarks_supplied(self):
         p = self.pipeline
         gray = p.np.full((p.SIZE, p.SIZE), 166, p.np.uint8)

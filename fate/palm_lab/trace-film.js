@@ -1,4 +1,4 @@
-const named = { heart: "Heart line", head: "Head line", life: "Life line" };
+const named = { heart: "Heart line", head: "Head line", life: "Life line", edge: "Palm edge" };
 const namespace = "http://www.w3.org/2000/svg";
 
 function svg(tag, attrs = {}) {

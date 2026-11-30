@@ -14,7 +14,7 @@
       <h1>The Hand in Ink</h1>
     </header>
     <section id="capture" aria-label="Capture a palm photograph">
-      <p class="intro">Hold your palm open in even light, with your fingers and wrist in frame.</p>
+      <p class="intro">Start with your open palm. Then turn the same hand to show its little-finger edge.</p>
       <div class="actions">
         <button class="primary" id="open-camera">Take a photo</button>
         <label class="upload">Upload a photo<input id="upload" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -22,6 +22,7 @@
       <p class="privacy">The local Palmistry service processes your photo in memory.</p>
     </section>
     <div id="camera-panel" hidden>
+      <p id="camera-guide" class="hint"></p>
       <video id="camera" autoplay playsinline muted aria-label="Live camera"></video>
       <div class="actions">
         <button class="primary" id="take" disabled>Capture palm</button>
@@ -30,6 +31,10 @@
     </div>
     <p id="status" role="status"></p>
     <section id="inspection" hidden aria-label="Palm traces">
+      <div class="actions view-actions" aria-label="Photo views">
+        <button id="front-view" type="button" aria-pressed="true">Front view</button>
+        <button id="side-view" type="button" aria-pressed="false" hidden>Side view</button>
+      </div>
       <figure>
         <div id="plate">
           <img id="photo" alt="Your palm photograph">
@@ -48,15 +53,29 @@
       </div>
       <div id="layers" class="layers" aria-label="Detected major lines"></div>
       <p class="hint" id="quality"></p>
+      <details id="region-map" hidden>
+        <summary>Palm regions</summary>
+        <p class="hint">Landmark-based locations. Each marker shows where to look.</p>
+        <div id="region-buttons" class="layers"></div>
+      </details>
       <div class="actions inspection-actions">
         <button class="primary" id="view-reading" hidden>View reading</button>
+        <button id="side-camera" type="button">Take side photo</button>
+        <label class="upload">Upload side photo<input id="side-upload" type="file" accept="image/jpeg,image/png,image/webp"></label>
         <button id="replace">New photo</button>
       </div>
+      <p class="hint">For the side photo, face the little-finger edge toward the camera and keep the wrist in frame.</p>
     </section>
     <article id="reading" hidden tabindex="-1" aria-labelledby="reading-title">
       <h2 id="reading-title"></h2>
       <p class="hint">An experimental symbolic reading in Cheiro’s tradition.</p>
+      <p id="reading-hook"></p>
       <div id="passages"></div>
+      <section id="side-reading" hidden>
+        <h3>What the side view adds</h3>
+        <p id="side-observation"></p>
+        <button id="show-edge" type="button">See the palm edge</button>
+      </section>
       <details id="source-detail"><summary>Source notes</summary><div id="sources"></div></details>
     </article>
     <footer><a href="/annotate">Annotation tools</a></footer>

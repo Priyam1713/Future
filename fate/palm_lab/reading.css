@@ -41,6 +41,12 @@ button:disabled { opacity: .5; cursor: default; }
 #status:empty { display: none; }
 #status { color: #ffd2a6; }
 figure { margin: 0; }
+.view-actions { margin-bottom: .65rem; }
+.view-actions [aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+#ink .edge, button[data-layer="edge"] { color: #a9e8f4; }
+.region-marker { fill: #ffcc7550; stroke: #ffcf85; stroke-width: 2; vector-effect: non-scaling-stroke; }
+#region-map { margin: .8rem 0; }
+#reading-hook:not(:empty) { font-size: 1.1rem; color: var(--gold); }
 #plate, video {
   width: 100%;
   background: #100f12;

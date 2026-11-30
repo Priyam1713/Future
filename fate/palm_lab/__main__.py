@@ -92,7 +92,8 @@ def serve(port, recognize):
                     reading_view = self.headers.get("X-Palm-View") == "reading"
                     outcome = recognize.analyze(rgb, metadata, mirrored=mirror == "1",
                                                 surface=surface, previews=True,
-                                                reading_view=reading_view)
+                                                reading_view=reading_view,
+                                                side_view=self.headers.get("X-Palm-View") == "side")
                     if reading_view:
                         outcome["reading"] = read_photo(outcome)
                 else:

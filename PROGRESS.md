@@ -1794,3 +1794,8 @@ Current policy: **80/20 practical cores**, permanently recorded in `AGENTS.md`; 
 
 - Replaced fragment joining in the photo view with separate Heart, Head and Life pixel searches. Trace endpoints remain visible and label placement avoids obscuring the lines. Unclassified texture stays in the optional inspector.
 - The supplied JPEG produced all three paths in ten identical repeats. Two JPEG recompressions, a resize, a rotation and a mirror retained all three labels. Maximum drift across those variants was 0.0261 in normalized image coordinates. These are single-image development checks. Independent localization and the manual module gate remain open.
+
+## 2026-12-01 — Palmistry front and side views
+
+- Added separate front and little-finger-edge capture with view-specific overlays. The front map locates nine traditional regions from hand landmarks. The experimental side tracer checks that the projected hand is narrow and that a continuous image boundary supports the edge.
+- The reading links to front crease evidence and compares the angles visible in the photograph. Side-edge evidence appears separately. Fine lines, edge creases, tactile mount properties and independently validated two-view accuracy remain open.

@@ -199,6 +199,15 @@ try {
     await page.getByRole("button", { name: "Replay", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("#shot-title").textContent === "Trace complete");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.getByText("Palm regions", { exact: true }).click();
+    await page.getByRole("button", { name: "Venus", exact: true }).click();
+    assert.equal(await page.locator("#ink .region-marker").count(), 1);
+    await page.locator("#side-upload").setInputFiles(filmFixture);
+    await page.getByRole("button", { name: "Side view", exact: true }).waitFor();
+    await page.getByText(/still facing the camera/).waitFor();
+    assert.equal(await page.locator('#ink [data-key="edge"]').count(), 0);
+    await page.getByRole("button", { name: "Front view", exact: true }).click();
+    assert.equal(await page.locator('#ink [data-key="head"]').count(), 1);
     await page.getByRole("button", { name: "New photo" }).click();
     assert.equal(await page.locator("#reading").isVisible(), false);
     assert.equal(await page.locator("#photo").getAttribute("src"), null);
@@ -211,7 +220,7 @@ try {
       assert.equal(await page.locator("#ink .trace-shape").count(), 3);
       assert(await camera.evaluate((stream) => stream.getTracks().every((track) => track.readyState === "ended")));
     }
-    assert.deepEqual(posts, Array(width === 390 ? 2 : 1).fill(local + "/inspect"));
+    assert.deepEqual(posts, Array(width === 390 ? 3 : 2).fill(local + "/inspect"));
     assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0]);
     assert.deepEqual(errors, []);
     await page.close();

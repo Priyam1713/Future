@@ -10,6 +10,7 @@ import mediapipe as mp
 import numpy as np
 from PIL import Image, ImageOps
 
+from .hand_views import front_regions, trace_side_edge
 from .principal_creases import principal_creases, tracing_region
 
 MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/"
@@ -152,7 +153,8 @@ class Recognizer:
             base_options=mp.tasks.BaseOptions(model_asset_buffer=model), num_hands=2)
         self.detector = mp.tasks.vision.HandLandmarker.create_from_options(options)
 
-    def analyze(self, rgb, metadata, *, mirrored=False, surface="unknown", previews=False, reading_view=False):
+    def analyze(self, rgb, metadata, *, mirrored=False, surface="unknown", previews=False,
+                reading_view=False, side_view=False):
         height, width = rgb.shape[:2]
         result = self.detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
         output = {"model_id": FILM_MODEL_ID if reading_view else MODEL_ID,
@@ -182,6 +184,14 @@ class Recognizer:
             side = {"left": "right", "right": "left"}[side]
         output["hand"] = {"landmarks": unit.tolist(), "side_candidate": side,
                           "uncalibrated_handedness_score": label.score}
+        if side_view:
+            output["model_id"] = "fate-palm-side-edge-v1"
+            path, flag = trace_side_edge(rgb, landmarks)
+            if flag:
+                failures.append(flag)
+            else:
+                output["candidates"]["edge"] = {"points": path}
+            return finish()
         if np.any((unit < .012) | (unit > .988)):
             failures.append("possible_clipping")
         if np.any(np.linalg.norm(landmarks[[8, 12, 16, 20]] - landmarks[[5, 9, 13, 17]],
@@ -224,6 +234,8 @@ class Recognizer:
         if reading_view:
             joints = cv.transform(landmarks[None], matrix)[0]
             region = tracing_region(joints, palm, SIZE)
+            if previews:
+                output["regions"] = front_regions(joints, original_points)
         else:
             region = np.zeros((SIZE, SIZE), np.uint8)
             cv.fillConvexPoly(region, palm.astype(np.int32), 255)

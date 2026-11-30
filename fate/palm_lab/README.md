@@ -2,6 +2,8 @@
 
 The main page traces the visible Heart, Head and Life creases separately, plays a labeled sequence over the photo and opens an experimental Cheiro reading. Each passage links back to its trace. The [annotation inspector](http://localhost:8014/annotate) keeps the earlier baseline available for comparison and private labels. The FATE gallery still uses its existing Palmistry flow.
 
+After the front photo, capture or upload the same hand from its little-finger side. The view controls keep both images in the session. The front map places nine region markers using landmarks. The side overlay follows a supported image boundary, with abstention when the hand still faces the camera or the edge is unclear. The boundary alone cannot establish individual relationship creases or mount height. Side-edge tracking uses the change in brightness across the candidate outline. [OpenCV edge-detection background](https://docs.opencv.org/4.10.0/da/d5c/tutorial_canny_detector.html)
+
 ## Windows launch
 
 Run from the repository root in PowerShell with Python 3.12:
