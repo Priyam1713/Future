@@ -112,6 +112,7 @@ def find_creases(gray, region):
     thin = cv.ximgproc.thinning(binary & region)
     count, labels, stats, _ = cv.connectedComponentsWithStats(thin)
     candidates = {}
+    detail_paths = []
     for i in sorted(range(1, count), key=lambda i: int(stats[i, cv.CC_STAT_AREA]), reverse=True)[:30]:
         if stats[i, cv.CC_STAT_AREA] < 24:
             break
@@ -127,6 +128,8 @@ def find_creases(gray, region):
             feature = None
         if feature and feature not in candidates:
             candidates[feature] = (path, float(enhanced[y, x].mean()))
+        elif len(detail_paths) < 16 and np.linalg.norm(np.diff(path, axis=0), axis=1).sum() >= 30:
+            detail_paths.append(path)
     # Count neighbors around each skeleton pixel in cyclic order. Three or
     # more transitions indicate a possible junction, including texture noise.
     ring = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
@@ -134,7 +137,7 @@ def find_creases(gray, region):
     transitions = np.sum([~adjacent[i - 1] & neighbor for i, neighbor in enumerate(adjacent)], axis=0)
     branch_pixels = (255 * ((thin != 0) & (transitions >= 3))).astype("uint8")
     _, _, _, centers = cv.connectedComponentsWithStats(branch_pixels)
-    return thin, candidates, centers[1:][:160]
+    return thin, candidates, centers[1:][:160], detail_paths
 
 
 class Recognizer:
@@ -146,7 +149,7 @@ class Recognizer:
             base_options=mp.tasks.BaseOptions(model_asset_buffer=model), num_hands=2)
         self.detector = mp.tasks.vision.HandLandmarker.create_from_options(options)
 
-    def analyze(self, rgb, metadata, *, mirrored=False, surface="unknown", previews=False):
+    def analyze(self, rgb, metadata, *, mirrored=False, surface="unknown", previews=False, reading_view=False):
         height, width = rgb.shape[:2]
         result = self.detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
         output = {"model_id": MODEL_ID, "metadata": {**metadata, "input_mirrored": mirrored},
@@ -197,7 +200,7 @@ class Recognizer:
         closed_palm = np.concatenate((palm, palm[:1]))
         output["palm_region"] = {"points": original_points(closed_palm),
                                  "normalized_points": (closed_palm / SIZE).tolist()}
-        if previews:
+        if previews and not reading_view:
             output["normalized"] = image_url(cv.cvtColor(normalized, cv.COLOR_RGB2BGR), "jpeg")
         across_width = abs(np.dot(matrix[0, :2], landmarks[5] - landmarks[17]))
         if across_width >= .28 * SIZE and label.score >= .8:
@@ -234,11 +237,14 @@ class Recognizer:
             failures.append("possible_blur_or_low_texture")
         if sharpness < 4 or any(flag != "possible_blur_or_low_texture" for flag in failures):
             return finish()
-        thin, candidates, junctions = find_creases(gray, region)
+        thin, candidates, junctions, detail_paths = find_creases(gray, region)
         if previews:
-            mask = np.zeros((SIZE, SIZE, 4), dtype=np.uint8)
-            mask[thin != 0] = (255, 217, 152, 200)
-            output["crease_mask"] = image_url(mask, "png")
+            if not reading_view:
+                mask = np.zeros((SIZE, SIZE, 4), dtype=np.uint8)
+                mask[thin != 0] = (255, 217, 152, 200)
+                output["crease_mask"] = image_url(mask, "png")
+            output["detail_paths"] = [original_points(path) for path in detail_paths]
+            output["detail_junctions"] = original_points(junctions.astype(np.float32)) if len(junctions) else []
         output["junctions"] = (junctions / SIZE).tolist()
         for feature, (path, strength) in candidates.items():
             points = original_points(path)

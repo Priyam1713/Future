@@ -1780,3 +1780,7 @@ Current policy: **80/20 practical cores**, permanently recorded in `AGENTS.md`; 
 - Built The Hand in Ink, a loopback-only lab with real local MediaPipe and OpenCV processing, original-frame annotations, editable overlays, blind review and a subject-disjoint evaluation wrapper. The consumer room still uses explicitly confirmed manual observations.
 - The exploratory photos yielded Heart and Life candidates and exposed missed and partial paths. No Head candidate appeared on the final real-photo probe. The independent corpus, consumer recognition and physical phone acceptance remain open. See `fate/evidence/palmistry-lab-v1.md`.
 - Passed 2,740 unit and boundary tests, 3,515 CLI cases, 52 verifiers, nine Workbench browser cases and two Palm Lab browser journeys. FATE passed 125 of 126, with one Numerology room-open timeout that passed three focused rechecks. Both web builds passed.
+
+## 2026-12-01 — Palmistry photo-to-reading flow
+
+- Made capture, animated photo traces and the local Cheiro reading the first experience at port 8014. The optional annotation inspector is at `/annotate`. Photos and geometry stay outside the reading payload. The experimental detector and manual module gate remain open.

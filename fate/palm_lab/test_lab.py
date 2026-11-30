@@ -45,7 +45,7 @@ class RecognitionTests(unittest.TestCase):
         )
         for line in lines:
             p.cv.polylines(gray, [p.np.array(line, p.np.int32)], False, 68, 5)
-        mask, candidates, _ = p.find_creases(gray, region)
+        mask, candidates, _, _ = p.find_creases(gray, region)
         self.assertEqual(set(candidates), {"heart", "head", "life"})
         self.assertGreater(p.cv.countNonZero(mask), 180)
         self.assertFalse(p.cv.countNonZero(mask[region == 0]))
