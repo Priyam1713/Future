@@ -40,6 +40,8 @@ Western Astrology opens with source-grounded natal chapters. Explore a planet, a
 
 ## Block 14
 
+The ongoing Palmistry module has a separate Windows [Palmistry Lab](palm_lab/README.md) for real-photo crease inspection and private annotations. See the [source and feature audit](evidence/palmistry-module-audit.md) and [exploratory recognition results](evidence/palmistry-lab-v1.md).
+
 Palmistry follows Capture, Examine and Reading. Visitors can take a photo, choose a file, or examine their hands directly. The browser keeps photos in memory, and the reading uses only confirmed descriptions. The illustrated archive opens separately. The [offline evaluation contract and release gate](evidence/block14-palm-foundation.md) cover future recognition work.
 
 ## Block 13

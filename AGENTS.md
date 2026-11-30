@@ -1,5 +1,10 @@
 # Future permanent development instructions
 
+## Module-by-module completion — user directive, 2026-12-01
+
+- Resume FATE with technique #8, Palmistry. Complete and verify each of the 54 retained modules individually. Leave the module open until the user tests it manually and explicitly approves it. Do not begin the next technique's audit or implementation before that approval and a committed closure.
+- This manual gate supersedes earlier permission to advance after a bounded release. Keep the 80/20 efficiency principle, inventory and exclusions, numerical integrity, independent verification, source provenance, and licensing requirements.
+
 ## 80/20 delivery rule — user directive, 2026-11-02
 
 Prioritize approximately 80% of practical functionality with the most efficient 20% of effort. This supersedes earlier requirements for exhaustive completion before advancing. The percentages are prioritization guidance, not a measured coverage claim.

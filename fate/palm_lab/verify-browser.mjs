@@ -1,0 +1,96 @@
+// Run from the repository root against a running Palm Lab.
+import assert from "node:assert/strict";
+import { readFile, mkdir } from "node:fs/promises";
+import { chromium } from "../web/node_modules/playwright/index.mjs";
+
+const local = "http://localhost:8014";
+const fixture = "workbench/tests/assets/palm-cc0.png";
+const output = "tmp/palm-lab/browser";
+await mkdir(output, { recursive: true });
+const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+try {
+  for (const width of [390, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 850 } });
+    const posts = [];
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (request) => {
+      if (request.method() === "POST") posts.push(request.url());
+    });
+    await page.route("**/*", (route) => route.request().url().startsWith(local) ? route.continue() : route.abort());
+    await page.goto(local);
+    assert(await page.evaluate(() => isSecureContext));
+    assert(await page.locator("#file").isDisabled());
+    await page.locator("#consent").check();
+    await page.locator("#file").setInputFiles(fixture);
+    await page.locator("#review").waitFor();
+    assert.equal(await page.locator("#view").inputValue(), "normalized");
+    await page.locator("#joints").check();
+    await page.locator("#mask").check();
+    assert.equal(await page.locator(".joint").count(), 21);
+    assert(await page.locator("#mask-image").isVisible());
+    await page.locator("#feature").selectOption("life");
+    assert(await page.locator(".estimate.selected").isVisible());
+    await page.getByRole("button", { name: "Reject candidate" }).click();
+    assert.equal(await page.locator(".estimate.selected").count(), 0);
+    await page.getByRole("button", { name: "Restore candidate" }).click();
+    await page.locator("#draw").check();
+    await page.locator("#overlay").press("Enter");
+    await page.locator("#overlay").press("Shift+ArrowDown");
+    await page.locator("#overlay").press("Enter");
+    assert.match(await page.locator("#feature-note").innerText(), /2 human points/);
+    await page.locator("#zoom").selectOption("2");
+    assert(await page.locator("#viewport").evaluate((el) => el.scrollWidth > el.clientWidth));
+    await page.locator("#zoom").selectOption("1");
+    await page.locator("#view").selectOption("original");
+    assert.equal(await page.locator(".manual.selected").count(), 1);
+    assert.equal(await page.locator("#mask-image").isVisible(), false);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    await page.screenshot({ path: `${output}/inspect-${width}.png`, fullPage: true });
+    await page.locator("#surface").selectOption("palm");
+    await page.getByRole("button", { name: "Analyze again" }).click();
+    await page.locator("#review").waitFor();
+    assert.match(await page.locator("#feature-note").innerText(), /2 human points/);
+    await page.locator("#id").fill("photo-a");
+    await page.locator("#subject").fill("subject-a");
+    const result = page.waitForEvent("download");
+    await page.locator("#export").click();
+    const exploratory = JSON.parse(await readFile(await (await result).path(), "utf8"));
+    assert.equal(exploratory.label_origin, "exploratory-human");
+    assert.equal(exploratory.photos[0].features.life.points.length, 2);
+    await page.locator("#mode").selectOption("decode");
+    await page.locator("#file").setInputFiles(fixture);
+    await page.locator("#review").waitFor();
+    assert.equal(await page.locator(".estimate, .joint").count(), 0);
+    assert(await page.locator("#view").isDisabled());
+    await page.locator("#id").fill("photo-a");
+    await page.locator("#subject").fill("subject-a");
+    await page.locator("#reviewer").fill("blind-reviewer");
+    await page.locator("#license").fill("CC0");
+    await page.locator("#conditions").fill("diffuse");
+    const labelResult = page.waitForEvent("download");
+    await page.locator("#export").click();
+    const labels = JSON.parse(await readFile(await (await labelResult).path(), "utf8"));
+    assert.equal(labels.label_origin, "independent-human");
+    assert.equal(labels.photos[0].image_sha256, exploratory.photos[0].image_sha256);
+    assert.equal(labels.photos[0].features.life.label, null);
+    await page.getByRole("button", { name: "Clear session" }).click();
+    assert.equal(await page.locator("#review").isVisible(), false);
+    await page.locator("#mode").selectOption("inspect");
+    await page.getByRole("button", { name: "Open camera" }).click();
+    await page.waitForFunction(() => document.querySelector("video").videoWidth > 0);
+    const camera = await page.locator("video").evaluateHandle((el) => el.srcObject);
+    await page.getByRole("button", { name: "Take photo" }).click();
+    await page.locator("#review").waitFor();
+    assert(await camera.evaluate((stream) => stream.getTracks().every((track) => track.readyState === "ended")));
+    assert.deepEqual(posts, [local + "/inspect", local + "/inspect", local + "/decode", local + "/inspect"]);
+    assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0]);
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log(`Palm Lab browser journey passed at ${width}px (synthetic camera).`);
+  }
+  const rejected = await fetch(local + "/inspect", { method: "POST", body: Buffer.from("test") });
+  assert.equal(rejected.status, 403);
+} finally {
+  await browser.close();
+}

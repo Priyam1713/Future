@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Hand in Ink · Palmistry Lab</title>
+  <link rel="stylesheet" href="/lab.css">
+  <script type="module" src="/lab.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">FATE / PALMISTRY LAB</p>
+      <h1>The Hand in Ink</h1>
+      <p>Inspect the creases in a photograph of your palm. Compare experimental paths with your own traces.</p>
+    </header>
+    <section class="card" aria-labelledby="capture">
+      <h2 id="capture">Capture</h2>
+      <p>The browser sends the selected image to the Palmistry Lab running on this computer, including when your phone connects by USB. The lab processes it in memory. It keeps no photo files or request logs and uses no external provider.</p>
+      <div class="row">
+        <label>Mode
+          <select id="mode">
+            <option value="inspect">Explore detections</option>
+            <option value="decode">Blind human annotation</option>
+          </select>
+        </label>
+        <label id="surface-label">Surface (optional)
+          <select id="surface">
+            <option value="unknown">Undeclared</option>
+            <option value="palm">Palm facing camera</option>
+            <option value="back">Back facing camera</option>
+          </select>
+        </label>
+        <label class="check" id="mirror-label"><input type="checkbox" id="mirrored"> Photo is mirrored</label>
+      </div>
+      <label class="check"><input type="checkbox" id="consent"> I agree to local processing of this photo.</label>
+      <div class="row">
+        <label>Photo file <input id="file" type="file" accept="image/jpeg,image/png,image/webp" disabled></label>
+        <button id="camera" disabled>Open camera</button>
+        <button id="analyze-again" class="secondary" hidden>Analyze again</button>
+        <button id="clear" class="secondary">Clear session</button>
+      </div>
+      <div id="camera-panel" hidden>
+        <video id="video" playsinline muted aria-label="Live camera preview"></video>
+        <div class="row"><button id="snap">Take photo</button><button id="stop" class="secondary">Close camera</button></div>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+
+    <section id="review" hidden aria-labelledby="inspect">
+      <div class="card">
+        <h2 id="inspect">Inspect</h2>
+        <p id="quality"></p>
+        <div class="row tools">
+          <label>View <select id="view"><option value="original">Original</option><option value="normalized">Normalized</option></select></label>
+          <label>Zoom <select id="zoom"><option value="1">100%</option><option value="2">200%</option><option value="3">300%</option></select></label>
+          <label class="check" id="model-label"><input type="checkbox" id="model" checked> Candidate paths</label>
+          <label class="check" id="mask-label"><input type="checkbox" id="mask"> Crease mask</label>
+          <label class="check" id="joints-label"><input type="checkbox" id="joints"> Pose and palm region</label>
+          <label class="check" id="junctions-label"><input type="checkbox" id="junctions"> Possible junctions</label>
+          <label class="check"><input type="checkbox" id="human" checked> Human traces</label>
+          <label class="check"><input type="checkbox" id="draw"> Trace on image</label>
+        </div>
+        <div class="viewport" id="viewport" tabindex="0" aria-label="Photo viewport. Scroll to pan when zoomed.">
+          <div id="plate" data-zoom="1">
+            <img id="photo" alt="Selected hand photograph">
+            <img id="mask-image" alt="" hidden>
+            <svg id="overlay" aria-label="Photo annotations. In trace mode, focus here, move with arrows and add a point with Enter."></svg>
+          </div>
+        </div>
+        <p class="hint" id="trace-help">Select a feature below and enable Trace on image. Tap along the feature to draw your own path. With the overlay focused, use arrows to move the cursor and Enter to add a point. Turn off tracing to pan at higher zoom.</p>
+        <div class="row">
+          <label>Feature <select id="feature"></select></label>
+          <label>Human observation <select id="label"></select></label>
+          <label id="rotation-label" hidden>Rotation in degrees <input id="rotation" type="number" min="-180" max="180" step="any" placeholder="Optional"></label>
+          <button id="undo" class="secondary">Undo point</button>
+          <button id="reset" class="secondary">Clear trace</button>
+          <button id="reject" class="secondary" type="button">Reject candidate</button>
+        </div>
+        <p id="feature-note" role="status"></p>
+        <details id="technical"><summary>Model and capture details</summary><pre id="details"></pre></details>
+      </div>
+      <div class="card">
+        <h2>Export</h2>
+        <p id="export-note">Downloads may contain sensitive hand geometry and an image digest. Keep them in a restricted local folder.</p>
+        <div class="row">
+          <label>Photo ID <input id="id" maxlength="80" placeholder="P001-L-01"></label>
+          <label>Subject code <input id="subject" maxlength="80" placeholder="P001"></label>
+          <label id="reviewer-label">Reviewer code <input id="reviewer" maxlength="80" placeholder="R02"></label>
+          <label id="license-label">Consent / rights reference <input id="license" maxlength="120"></label>
+          <label id="conditions-label">Conditions, comma separated <input id="conditions" maxlength="160" placeholder="indoor, back-camera"></label>
+        </div>
+        <div class="row"><button id="export">Download annotations</button><button class="secondary" id="predict">Download untouched predictions</button></div>
+        <p id="export-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

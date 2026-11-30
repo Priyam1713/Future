@@ -1773,3 +1773,10 @@ Current policy: **80/20 practical cores**, permanently recorded in `AGENTS.md`; 
 - The Runestone Clearing connects one focus or three ordered editorial roles. The 24 glyphs and 21 qualified name associations remain distinct from five later English poem contexts and the modern reading. Three literal name associations remain open.
 - My Fate keeps ordered rune IDs, passages and provenance in schema 2. The older rune-ID chapters stay readable. The Rune room offers text labels alongside the normalized Unicode glyphs.
 - Passed 126 FATE and nine Workbench browser tests, 2,737 unit and boundary tests, 3,515 CLI cases and 52 independent verifiers. Both builds, dependency checks and the frozen inventory passed. Sources and inspected captures are indexed in `fate/evidence/block23-acceptance.json`.
+
+## 2026-12-01 — Palmistry module, first photo-assisted pass
+
+- Updated the development directive to require user testing and explicit module approval. Audited Cheiro's ninth-edition feature coverage and kept the ranked traditions and native rules frozen.
+- Built The Hand in Ink, a loopback-only lab with real local MediaPipe and OpenCV processing, original-frame annotations, editable overlays, blind review and a subject-disjoint evaluation wrapper. The consumer room still uses explicitly confirmed manual observations.
+- The exploratory photos yielded Heart and Life candidates and exposed missed and partial paths. No Head candidate appeared on the final real-photo probe. The independent corpus, consumer recognition and physical phone acceptance remain open. See `fate/evidence/palmistry-lab-v1.md`.
+- Passed 2,740 unit and boundary tests, 3,515 CLI cases, 52 verifiers, nine Workbench browser cases and two Palm Lab browser journeys. FATE passed 125 of 126, with one Numerology room-open timeout that passed three focused rechecks. Both web builds passed.
