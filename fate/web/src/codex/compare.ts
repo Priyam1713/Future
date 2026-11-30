@@ -49,7 +49,7 @@ const vocabulary = [
   },
 ];
 export function compareChapters(left: Chapter, right: Chapter) {
-  const comparable = (chapter: Chapter) => [16, 17, 18].includes(chapter.snapshot.oracle)
+  const comparable = (chapter: Chapter) => [16, 17, 18, 19].includes(chapter.snapshot.oracle)
     ? evidenceFor(chapter.snapshot)
     : chapterEvidence(chapter);
   const a = comparable(left), b = comparable(right);

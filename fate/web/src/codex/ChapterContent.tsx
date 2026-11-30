@@ -22,6 +22,7 @@ import { NarrativeReading } from "./NarrativeReading";
 import { ConnectedSpread } from "../components/ConnectedSpread";
 import { LivingSequence } from "../ritual/LivingSequence";
 import { BookOfChanges } from "../chambers/BookOfChanges";
+import { Stones } from "../chambers/CastInstruments";
 export function ChapterIllustration({ chapter }: { chapter: Chapter }) {
   const s = chapter.snapshot;
   if (isFutureBookmark(s)) return <FutureChapter s={s} compact />;
@@ -116,6 +117,13 @@ export function ChapterContent({
         <h2 tabIndex={-1}>{chapterTitle(chapter)}</h2>
       </header>
       <BookOfChanges key={chapter.id} snapshot={s} narrative={chapter.narrative} />
+    </div>;
+    if (s.oracle === 19) return <div className="chamber-folio runes-folio" data-motion="still">
+      <header className="folio-heading">
+        <p className="eyebrow">Runes · Saved reading</p>
+        <h2 tabIndex={-1}>{chapterTitle(chapter)}</h2>
+      </header>
+      <Stones key={chapter.id} s={s} narrative={chapter.narrative} />
     </div>;
     const context = s.oracle === 1 && s.profile === "modern-tropical-v1"
       ? `Tropical · ${s.houses} houses · Ascendant ${degree(s.angles[0])}`

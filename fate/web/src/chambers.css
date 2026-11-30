@@ -982,6 +982,98 @@
 @media (prefers-reduced-motion: reduce) {
   .change-bars { transition: none; }
 }
+
+.connected-runes {
+  --rune-ink: #ebefdf;
+  --rune-accent: #d4e2c5;
+  --rune-muted: #b8d0bd;
+  --rune-edge: #8eb09a72;
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  grid-template-areas: "stones primary" "synthesis primary";
+  grid-template-rows: auto 1fr;
+  gap: clamp(1rem, 3.7vw, 3rem);
+  color: var(--rune-ink);
+  align-items: start;
+}
+.connected-runes .rune-instrument {
+  grid-area: stones;
+  min-width: 0;
+  padding: clamp(.45rem, 1.4vw, .9rem);
+  background: #1a2624;
+  border-block: 1px solid var(--rune-edge);
+}
+.connected-runes .rune-bed {
+  min-height: 0;
+  padding: .4rem .2rem;
+  background: none;
+  border: 0;
+  gap: clamp(.22rem, 1.1vw, .6rem);
+}
+.connected-runes .rune-stone {
+  place-content: center stretch;
+  min-width: 0;
+  max-width: 10rem;
+  min-height: 7.4rem;
+  border: 1px solid transparent;
+  padding: .2rem 0;
+  background: var(--object) center / contain no-repeat;
+  filter: none;
+}
+.connected-runes .rune-stone[aria-pressed="true"] { border-color: #9dc5a6; background-color: #253632; }
+.connected-runes .rune-incision {
+  display: block;
+  font-family: "Segoe UI Historic", "Segoe UI Symbol", "Noto Sans Runic", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif;
+  line-height: 1.12;
+  text-shadow: 0 1px 2px #0b1712;
+}
+.connected-runes .rune-stone .rune-name {
+  font: 600 clamp(.69rem, 1.27vw, .95rem)/1.25 var(--sans, sans-serif);
+  overflow-wrap: anywhere;
+}
+.connected-runes .rune-name small { display: block; font-size: .7rem; color: #d8e7cf; }
+.connected-runes .rune-stone > span:last-child { font-size: .74rem; }
+.connected-runes .rune-fallback { display: block; margin: .35rem auto 0; color: var(--rune-muted); min-height: 2rem; }
+.connected-runes .rune-fallback[aria-pressed="true"] { text-decoration: underline; }
+.connected-runes :is(button, summary, a):focus-visible { outline: 2px solid #d1e7b5; outline-offset: 2px; }
+.connected-runes .rune-passages { display: contents; }
+.connected-runes .rune-primary, .connected-runes .rune-waiting { grid-area: primary; min-width: 0; }
+.connected-runes .rune-synthesis { grid-area: synthesis; min-width: 0; }
+.connected-runes .rune-synthesis:empty { display: none; }
+.connected-runes p { color: var(--rune-ink); line-height: 1.52; margin: 0 0 .65rem; }
+.connected-runes h2, .connected-runes h3 {
+  color: var(--rune-accent);
+  font: 400 clamp(1.5rem, 3.4vw, 2.6rem)/1.13 var(--serif, Georgia);
+  margin: 0 0 .5rem;
+}
+.connected-runes .rune-links h3, .connected-runes .rune-close h3 { font-size: 1.48rem; }
+.rune-active, .rune-links, .rune-close { border-top: 1px solid var(--rune-edge); margin-top: .9rem; padding-top: .8rem; }
+.rune-active:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.connected-runes .rune-role, .connected-runes .rune-association { color: var(--rune-muted); font-size: .82rem; }
+.connected-runes .runic-theme { color: var(--rune-accent) !important; font-size: 1rem; }
+.connected-runes .rune-source { margin-top: .45rem; border-color: var(--rune-edge); }
+.connected-runes .rune-source :is(summary, a) { color: var(--rune-accent); }
+.rune-evidence { padding-block: .55rem; }
+.rune-evidence h4 { color: var(--rune-accent); margin: 0 0 .35rem; font-size: 1rem; }
+.rune-evidence small { display: block; color: var(--rune-muted); overflow-wrap: anywhere; }
+.rune-links strong { display: block; color: var(--rune-accent); font-size: .82rem; }
+.runes-folio .folio-heading :is(h2, .eyebrow) { color: #354b40; }
+.runes-folio .connected-runes {
+  --object: url("/art/chamber-runes-object.webp");
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "stones" "primary" "synthesis";
+  gap: 1rem;
+  background: #162522;
+  padding: .85rem;
+}
+@media (max-width: 700px) {
+  .connected-runes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "stones" "primary" "synthesis";
+    gap: 1rem;
+  }
+  .connected-runes .rune-stone { flex-basis: 0; }
+}
 .jyotish-periods button { min-height: 44px; }
 .jyotish-upcoming { display: grid; gap: .45rem; max-width: 28rem; margin-block: .8rem; }
 .jyotish-upcoming select { min-width: 0; width: 100%; min-height: 44px; padding-inline: .5rem; color: #f3dbaf; background: #261f38; border: 1px solid #ab916b; }

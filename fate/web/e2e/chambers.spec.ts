@@ -77,7 +77,7 @@ async function save(page: Page, native: Env) {
     expect(raw).not.toContain(native.result.solar_month.start_inclusive.utc);
     expect(raw).not.toContain(native.result.solar_month.end_exclusive.utc);
   }
-  expect(document.schemaVersion).toBe([2, 3, 18].includes(oracle) ? 2 : 1);
+  expect(document.schemaVersion).toBe([2, 3, 18, 19].includes(oracle) ? 2 : 1);
   expect(raw).not.toMatch(
     /"(birth|local|zone|latitude|longitude|target|seed|replay|receipt|commentary|casting|question)"/,
   );
@@ -110,6 +110,11 @@ async function save(page: Page, native: Env) {
     expect(saved.narrative.edition).toBe("fate-legge-changes-v1");
     await expect(folio.locator(".change-overview > p").first()).toHaveText(saved.narrative.sections[0].passages[0].text);
     await expect(folio.locator(".chamber-quote")).toHaveText(saved.narrative.sections[1].passages[0].text);
+  } else if (oracle === 19) {
+    const folio = page.locator(".runes-folio");
+    expect(saved.narrative.edition).toBe("fate-elder24-situation-v1");
+    await expect(folio.locator(".rune-overview > p")).toHaveText(saved.narrative.sections[0].passages[0].text);
+    await expect(folio.locator(".rune-position-copy")).toHaveText(saved.narrative.sections[1].passages[0].text);
   } else if (saved.narrative) {
     const folio = page.locator(".narrative-folio");
     for (const [i, section] of saved.narrative.sections.entries()) {
@@ -339,8 +344,15 @@ test("Elder Futhark stones reveal actual IDs, with history separate from modern 
   await page.getByRole("button", { name: /Reveal stone 1/ }).click();
   expect(one.snapshot.runes).toHaveLength(1);
   await expect(page.locator(".rune-stone")).toHaveCount(1);
+  await expect(page.locator(".rune-position-copy")).toHaveText(one.result.readings[0].rune.composition.reflection);
   await page.getByRole("button", { name: /Start a fresh draw/ }).click();
   await page.getByRole("button", { name: "Three runes", exact: true }).click();
+  const request = { oracle: 19, seed: "clearing-23-13", spread: "three" };
+  let requests = 0;
+  await page.route("**/api/chambers", (route) => {
+    requests++;
+    return route.continue({ postData: JSON.stringify(request) });
+  });
   const three = await calculate(page, "Draw the runestones");
   for (let i = 0; i < 3; i++) {
     await page
@@ -351,15 +363,29 @@ test("Elder Futhark stones reveal actual IDs, with history separate from modern 
       "data-rune",
       r.rune.id,
     );
-    await expect(page.locator(".rune-reading h3")).toHaveText(r.rune.name);
-    await expect(page.locator(".rune-reading")).toContainText(
-      r.rune.composition.reflection,
-    );
+    await expect(page.locator(".rune-active h3")).toHaveText(r.rune.name);
+    await expect(page.locator(".rune-role")).toContainText(r.position.label);
+    await expect(page.locator(".rune-stone").nth(i)).toHaveAttribute("data-codepoint", r.rune.codepoint);
+    await expect(page.locator(".rune-incision").nth(i)).toHaveText(r.rune.glyph);
   }
+  expect(requests).toBe(1);
+  await expect(page.locator(".rune-links")).toContainText("movement and restraint");
+  await expect(page.locator(".rune-association")).toHaveText("Literal name association unresolved.");
+  await page.getByRole("button", { name: "Use text labels", exact: true }).press("Enter");
+  await expect(page.locator(".rune-incision").last()).toHaveText("[z]");
+  await expect(page.getByRole("button", { name: /Explore Algiz, Reflection, transliteration z/ })).toHaveAttribute("aria-pressed", "true");
   await page
     .getByText("Historical and linguistic evidence", { exact: true })
     .click();
   await expect(page.locator(".rune-reading details a").first()).toBeVisible();
+  await expect(page.locator(".rune-evidence").last()).toContainText("Later Futhorc context.");
+  const replay = await page.request.post("/api/chambers", { data: request });
+  expect((await replay.json()).result).toEqual(three.result);
+  await page.getByText("Calculation, conventions & export", { exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export full native reading", exact: true }).click();
+  const { readFile } = await import("node:fs/promises");
+  expect(JSON.parse(await readFile((await (await download).path())!, "utf8"))).toEqual(three.result);
   await save(page, three);
   await expect(page.locator(".chamber-folio [data-rune]")).toHaveCount(3);
 });

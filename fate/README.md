@@ -2,6 +2,10 @@
 
 FATE opens all 54 retained Future techniques in a consumer Gallery. Each room leads from its own instrument or source workflow to a native result. Eligible public studies and bounded chapters can be saved locally.
 
+## Block 23
+
+The Runestone Clearing opens one rune as a focus or three in Situation, Challenge and Reflection order. Select a stone to inspect its reading and the evidence for its glyph and reconstructed name. My Fate keeps the exact order, passages and sources. [Rune coverage, sources and verification](evidence/block23-runes-foundation.md)
+
 ## Block 22
 
 The Book of Changes reveals one seeded three-coin cast from the bottom up. Select a changing stroke for its passage, then switch figures to see how all marked strokes transform. My Fate can keep the six values, both figures and the exact reading with its source references. [I Ching coverage, sources and verification](evidence/block22-iching-foundation.md)

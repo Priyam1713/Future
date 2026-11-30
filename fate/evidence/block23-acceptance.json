@@ -1,0 +1,60 @@
+{
+  "baseline": "78cbf8e",
+  "edition": "fate-elder24-situation-v1",
+  "nativeProfile": "elder24-page-facts-snapshot-v1",
+  "directReference": {
+    "alphabetIdentities": 24,
+    "unicodeCharacterRecords": 24,
+    "pageExcerptSha256": "bf5ab12c9e807a8b611585a5b84345de3522fc5a09914afd2039382a261863cb"
+  },
+  "comparative": {
+    "qualifiedAssociations": 21,
+    "unresolved": ["Kenaz", "Perthro", "Algiz"],
+    "uncertainEarlySound": "Eihwaz",
+    "separateOldEnglishPoemContexts": 5
+  },
+  "editorial": {
+    "originalThemesAndFocusPrompts": 24,
+    "roles": ["Situation", "Challenge", "Reflection"],
+    "families": ["reciprocity", "movement", "restraint", "visibility", "continuity"],
+    "contrast": "movement and restraint"
+  },
+  "deferred": ["Additional historical and linguistic research", "Further editorial relationships", "Native manual and custom-position entry in the consumer room"],
+  "buildObservation": "The FATE entry bundle is 195.38 kB gzip, compared with 186.92 kB in Block 22. The pinned rune facts are available for local validation. Vite continues to report its chunk-size advisory.",
+  "verification": {
+    "nativeUnit": 2522,
+    "workbenchUnit": 77,
+    "fateUnit": 92,
+    "codexNode": 46,
+    "fateBrowser": {
+      "passed": 126,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "durationSeconds": 650.46
+    },
+    "workbenchBrowser": 9,
+    "cliCases": 3515,
+    "independentVerifiers": 52,
+    "protectedNativeFilesVerified": 576,
+    "gates": [
+      "Production builds for FATE and Workbench",
+      "Frozen inventory workbook and exclusions",
+      "Frozen Four Chambers archive",
+      "Python dependency audit and pip check",
+      "FATE and Workbench npm audits"
+    ]
+  },
+  "checks": [
+    "24 pinned glyphs, scalar values and names agree with Unicode 17 character data.",
+    "Native one, three and manual fixtures preserve identity, lexical scope, historical variants and replay. Independent native tests reject reversals, duplicates and blank runes.",
+    "Changed order, editorial echoes, movement and restraint tension and unmatched themes remain distinct passage cases.",
+    "A seeded browser draw exports the exact native result and returns the same result on replay.",
+    "Strict schema-2 content and edition checks, corruption and size limits, and mixed schema-1 and schema-2 rounds.",
+    "Exact passage and source-rule order after a persistent Chrome restart with zero API requests.",
+    "Browser privacy exclusions, keyboard reveal and selection, text-label mode, reduced motion, 200% Chrome zoom, and automated WCAG A and AA scans.",
+    "Inspected desktop, mobile and reopened chapter screenshots and the mobile reveal recording. Mobile uses Chromium emulation on Windows."
+  ],
+  "scopeRecord": "fate/evidence/block23-runes-foundation.md",
+  "media": "fate/evidence/block23-runes-media.json"
+}

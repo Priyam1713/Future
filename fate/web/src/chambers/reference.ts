@@ -1,11 +1,13 @@
-import { vedic, bazi, runes } from "./reference-v1.json";
+import { vedic, bazi } from "./reference-v1.json";
 import type { Evidence } from "../codex/reference";
 import type { ChamberContext, CoinSnapshot } from "./contracts";
 import { ichingFigure, ichingSource, isMoving } from "./ichingEdition";
+import { runeSources, runestone } from "./runeEdition";
 
-export { vedic, bazi, runes, isMoving };
+export { vedic, bazi, isMoving };
+export const runes = { sources: runeSources };
 export const pillarNames = ["year", "month", "day", "hour"] as const;
-export const stone = (id: string) => runes.stones.find((row) => row.id === id)!;
+export const stone = runestone;
 export const figure = ichingFigure;
 type Source = { id: string; url: string | null; author: string };
 type Text = { text: string; source_id: string; locator: string };

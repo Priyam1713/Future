@@ -1767,3 +1767,9 @@ Current policy: **80/20 practical cores**, permanently recorded in `AGENTS.md`; 
 - The Book of Changes reveals the native three-coin cast from the bottom up. Selectable strokes connect both figures with Legge’s judgments and all applicable line passages. Hexagram 64.3 retains the printed passage and the disputed reading. Both all-changing passages remain available.
 - My Fate saves the six values, both figures and the exact reading in schema 2. Legacy views stay available. The browser uses the existing three-coin method and all-moving-lines policy. Manual and yarrow-marginal casting remain native options.
 - Passed 126 FATE and nine Workbench browser tests, 2,734 unit and boundary tests, 3,515 CLI cases and 52 independent verifiers. Both builds, dependency checks and the frozen inventory passed. All 4,096 cast combinations and the inspected browser captures are indexed in `fate/evidence/block22-acceptance.json`.
+
+## 2026-11-23 — FATE Block 23
+
+- The Runestone Clearing connects one focus or three ordered editorial roles. The 24 glyphs and 21 qualified name associations remain distinct from five later English poem contexts and the modern reading. Three literal name associations remain open.
+- My Fate keeps ordered rune IDs, passages and provenance in schema 2. The older rune-ID chapters stay readable. The Rune room offers text labels alongside the normalized Unicode glyphs.
+- Passed 126 FATE and nine Workbench browser tests, 2,737 unit and boundary tests, 3,515 CLI cases and 52 independent verifiers. Both builds, dependency checks and the frozen inventory passed. Sources and inspected captures are indexed in `fate/evidence/block23-acceptance.json`.

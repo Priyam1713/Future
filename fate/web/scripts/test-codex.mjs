@@ -20,6 +20,7 @@ await build({
     "src/experiences/tarotStory.ts",
     "src/ritual/lenormandStory.ts",
     "src/chambers/ichingStory.ts",
+    "src/chambers/runeStory.ts",
   ],
   outdir: "../../tmp/codex-tests",
   entryNames: "[name]",
@@ -45,6 +46,7 @@ const { personalCode } = await import(pathToFileURL(resolve("../../tmp/codex-tes
 const { tarotStory, matchesLiveStory } = await import(pathToFileURL(resolve("../../tmp/codex-tests/tarotStory.mjs")));
 const { lenormandStory, matchesLenormand } = await import(pathToFileURL(resolve("../../tmp/codex-tests/lenormandStory.mjs")));
 const { ichingStory, matchesIChing } = await import(pathToFileURL(resolve("../../tmp/codex-tests/ichingStory.mjs")));
+const { runeStory, matchesRunes } = await import(pathToFileURL(resolve("../../tmp/codex-tests/runeStory.mjs")));
 class Memory {
   data = new Map();
   writes = 0;
@@ -77,6 +79,86 @@ const lenormand = (...numbers) => ({ oracle: 17, profile: "lenormand-evening-wor
   values: numbers.map((number) => `lenormand-${String(number).padStart(2, "0")}`) });
 
 const ichingArchive = JSON.parse(readFileSync("../../knowledge/iching_legge1882_v1.json", "utf8"));
+const runeArchive = JSON.parse(readFileSync("../../knowledge/runes_elder24_v1.json", "utf8"));
+const runeInventory = JSON.parse(readFileSync("../../tests/fixtures/runes_inventory_reference.json", "utf8"));
+const runeSnapshot = (...numbers) => ({ oracle: 19, profile: runeArchive.profile,
+  runes: numbers.map((n) => `rune-${String(n).padStart(2, "0")}`) });
+
+test("Rune focus binds every glyph, text fallback, association and later witness to its edition", () => {
+  const stones = Object.values(runeArchive.runes);
+  assert.equal(stones.length, 24);
+  assert.deepEqual(stones.map((rune) => rune.transliteration), runeInventory.transliterations);
+  assert.deepEqual(stones.filter((rune) => rune.association.lexical_association === null)
+    .map(({ position }) => position), [6, 14, 15]);
+  for (const rune of stones) {
+    const snapshot = runeSnapshot(rune.position);
+    const story = runeStory(snapshot);
+    const saved = r.chapterFor({}, snapshot, story);
+    assert(r.validChapter(saved), rune.id);
+    const [focus, historical, encoding, comparative, ...poems] = story.sections[0].passages;
+    assert.equal(focus.text, rune.composition.reflection);
+    assert.equal(historical.coverage, "direct");
+    assert.deepEqual(historical.rules, [rune.historical_reference.rule_id]);
+    assert.equal(encoding.coverage, "direct");
+    assert(encoding.text.includes(rune.codepoint) && encoding.text.includes(rune.text_fallback));
+    assert.equal(String.fromCodePoint(parseInt(rune.codepoint.slice(2), 16)), rune.glyph);
+    assert.equal(comparative.coverage, "conditional");
+    assert(comparative.text.includes(rune.association.lexical_association ?? "unresolved"));
+    for (const { text } of poems) assert(rune.later_poem_accounts.some(({ context }) => context === text));
+    if (rune.phonetic_status === "uncertain") assert.match(comparative.text, /Early sound uncertain/);
+  }
+});
+
+test("Rune composition distinguishes theme echoes, tensions and independent concerns", () => {
+  const ordered = runeStory(runeSnapshot(1, 7, 15));
+  const reversed = runeStory(runeSnapshot(15, 7, 1));
+  assert.notDeepEqual(ordered, reversed);
+  assert.deepEqual(ordered.sections.slice(1, 4).map(({ title }) => title), ["Situation", "Challenge", "Reflection"]);
+  assert.match(ordered.sections[4].passages[0].text, /reciprocity/);
+  assert.match(runeStory(runeSnapshot(5, 20, 15)).sections[4].passages[0].text, /movement and restraint/);
+  assert.equal(runeStory(runeSnapshot(4, 8, 20)).sections[4].passages[0].coverage, "unsupported");
+  assert(!r.validSnapshot(runeSnapshot(1, 1, 1)));
+  assert(!r.validSnapshot(runeSnapshot(0)));
+});
+
+test("Rune live projection and local chapter fail closed on altered source data and order", () => {
+  for (const name of ["one", "three", "manual", "manual-one", "unknown", "custom"]) {
+    const result = JSON.parse(readFileSync(`../../data/runes-${name}.json`, "utf8"));
+    const snapshot = runeSnapshot(...result.readings.map(({ rune }) => rune.position));
+    // Alternate manual position labels remain a native-only convention.
+    assert.equal(matchesRunes(snapshot, result), name !== "custom", name);
+    for (const mutate of [
+      (report) => report.readings[0].orientation = "reversed",
+      (report) => report.readings[0].rune.glyph = "ᚠ",
+      (report) => { delete report.readings[0].comparative; },
+      (report) => report.sources[0].edition = "different",
+      (report) => report.historical_order_variants.kylver = "different",
+    ]) {
+      const update = structuredClone(result);
+      mutate(update);
+      if (JSON.stringify(update) !== JSON.stringify(result)) assert(!matchesRunes(snapshot, update), name);
+    }
+  }
+  const snapshot = runeSnapshot(5, 20, 15);
+  const storage = new Memory();
+  const legacy = r.chapterFor({}, snapshot);
+  const saved = r.chapterFor({}, snapshot, runeStory(snapshot));
+  r.saveChapter(storage, legacy);
+  r.saveChapter(storage, saved);
+  assert.deepEqual(r.readDocument(storage), { schemaVersion: 2, chapters: [legacy, saved] });
+  assert.doesNotMatch(storage.getItem(r.STORAGE_KEY), /"(seed|question|receipt|commentary|replay|token)"/);
+  for (const edit of [
+    (c) => c.snapshot.runes.reverse(),
+    (c) => c.narrative.edition = "historical-universal",
+    (c) => c.narrative.sections.reverse(),
+    (c) => { delete c.narrative.sections[1].passages[1]; },
+    (c) => c.narrative.sections[1].passages[2].text += " forged",
+  ]) {
+    const update = structuredClone(saved);
+    edit(update);
+    assert(!r.validChapter(update));
+  }
+});
 const ichingPatterns = JSON.parse(readFileSync("../../tests/fixtures/iching_structure_reference.json", "utf8")).patterns_by_king_wen;
 const ichingSnapshot = (values, figures) => ({ oracle: 18, profile: ichingArchive.profile, values, figures });
 

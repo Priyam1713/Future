@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { CoinSnapshot, RuneSnapshot } from "./contracts";
 import {
   chamberEvidence,
@@ -8,6 +8,9 @@ import {
   stone,
 } from "./reference";
 import { Sources } from "./ChartInstruments";
+import { RunePassages } from "./RunePassages";
+import { runePositions } from "./runeEdition";
+import type { Narrative } from "../codex/narrative";
 
 export function Hexagram({
   values,
@@ -175,20 +178,25 @@ export function Stones({
   compact = false,
   cue,
   complete,
+  narrative,
 }: {
   s: RuneSnapshot;
   drawing?: boolean;
   compact?: boolean;
   cue?: () => void;
   complete?: () => void;
+  narrative?: Narrative;
 }) {
   const [open, setOpen] = useState<number[]>(
     drawing ? [] : s.runes.map((_, i) => i),
   );
   const [selected, setSelected] = useState(0);
+  const [textOnly, setTextOnly] = useState(false);
+  const panelId = useId();
   const positions =
-    s.runes.length === 1 ? ["Focus"] : ["Situation", "Challenge", "Reflection"];
+    s.runes.length === 1 ? ["Focus"] : runePositions;
   const active = stone(s.runes[selected]);
+  const section = narrative?.sections.find(({ id }) => id === positions[selected].toLowerCase());
   const show = (i: number) => {
     setSelected(i);
     if (open.includes(i)) return;
@@ -197,9 +205,10 @@ export function Stones({
     if (open.length + 1 === s.runes.length) complete?.();
   };
   return (
-    <div className="rune-experience">
-      <div className="rune-bed">
-        <div className="rune-mist" aria-hidden="true" />
+    <div className={`rune-experience${narrative ? " connected-runes" : ""}`}>
+      <div className="rune-instrument">
+      <div className="rune-bed" role={narrative ? "group" : undefined} aria-label={narrative ? "Runestones in draw order" : undefined}>
+        {!narrative && <div className="rune-mist" aria-hidden="true" />}
         {s.runes.map((id, i) => {
           const r = stone(id),
             revealed = open.includes(i);
@@ -211,22 +220,31 @@ export function Stones({
               disabled={compact}
               aria-label={
                 revealed
-                  ? `Explore ${r.name}, ${positions[i]}`
+                  ? `Explore ${r.name}, ${positions[i]}${narrative ? `, transliteration ${r.transliteration}` : ""}`
                   : `Reveal stone ${i + 1}, ${positions[i]}`
               }
               aria-pressed={revealed && selected === i}
               data-rune={revealed ? id : undefined}
+              data-codepoint={narrative && revealed ? r.codepoint : undefined}
+              aria-controls={narrative && open.length ? panelId : undefined}
               onClick={() => show(i)}
             >
               <span className="rune-incision" aria-hidden="true">
-                {revealed ? r.glyph : "·"}
+                {revealed ? textOnly ? `[${r.transliteration}]` : r.glyph : "·"}
               </span>
+              {narrative && revealed && <span className="rune-name" aria-hidden="true">{r.name} <small>[{r.transliteration}]</small></span>}
               <span>{positions[i]}</span>
             </button>
           );
         })}
       </div>
-      {!compact && open.includes(selected) && (
+      {narrative && open.length > 0 && <button className="text-button rune-fallback" type="button"
+        aria-pressed={textOnly} onClick={() => setTextOnly(!textOnly)}>Use text labels</button>}
+      </div>
+      {narrative && section && open.includes(selected) && <RunePassages narrative={narrative}
+        section={section} active={active} panelId={panelId} finished={open.length === s.runes.length} />}
+      {narrative && open.length === 0 && <p className="rune-waiting" role="status">Turn a stone to begin reading.</p>}
+      {!narrative && !compact && open.includes(selected) && (
         <article className="rune-reading" aria-live="polite">
           <p className="eyebrow">
             {positions[selected]} · {active.transliteration}

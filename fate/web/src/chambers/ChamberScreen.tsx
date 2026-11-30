@@ -18,6 +18,7 @@ import { JadePillars, Sources, VedicDial } from "./ChartInstruments";
 import { Coins, Stones } from "./CastInstruments";
 import { BookOfChanges } from "./BookOfChanges";
 import { ichingStory, matchesIChing, type IChingNative } from "./ichingStory";
+import { matchesRunes, runeStory } from "./runeStory";
 import type { Narrative } from "../codex/narrative";
 
 export function Instrument({
@@ -69,6 +70,8 @@ export function Instrument({
         />
       );
     case 19:
+      if (envelope && !narrative)
+        return <p role="status">This result is outside the connected edition. Its full native export is available below.</p>;
       return (
         <Stones
           s={snapshot}
@@ -76,6 +79,7 @@ export function Instrument({
           compact={compact}
           cue={cue}
           complete={complete}
+          narrative={narrative}
         />
       );
   }
@@ -109,7 +113,7 @@ function Save({
     return chapterFor(result, snapshot,
       snapshot.oracle === 3 ? baziNarrative(snapshot, result) : narrative);
   }, [envelope, narrative]);
-  const unavailable = [2, 3, 18].includes(envelope.snapshot.oracle) &&
+  const unavailable = [2, 3, 18, 19].includes(envelope.snapshot.oracle) &&
     !chapter.narrative;
   const saved = oracle.codex.chapters.some((c) => c.id === chapter.id);
   const [error, setError] = useState("");
@@ -124,7 +128,7 @@ function Save({
             ? "This keeps the Day Master, Four Pillars, clock convention and sourced relationships. These are personal. Birth details and solar-term instants stay outside this chapter."
             : envelope.snapshot.oracle === 18
               ? "This keeps the six values, both figure identities, the connected reading and its sources. Coin faces and questions stay outside the chapter."
-              : "This keeps only the selected symbols and their order."}{" "}
+              : "This keeps the rune IDs in draw order, the position readings and their source references."}{" "}
         Replay seeds and Gemini commentary are excluded.
       </p>
       {(error || unavailable) && <p role="alert">{error || "This interpretation edition is unavailable for saving."}</p>}
@@ -313,7 +317,9 @@ export default function ChamberScreen({
     navigator.hardwareConcurrency <= 2 ||
     ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <=
       2;
-  const iching = useMemo(() => {
+  const symbolicNarrative = useMemo(() => {
+    if (envelope?.snapshot.oracle === 19)
+      return matchesRunes(envelope.snapshot, envelope.result) ? runeStory(envelope.snapshot) : undefined;
     if (envelope?.snapshot.oracle !== 18) return undefined;
     const { snapshot, result } = envelope;
     const cast = result.replay?.casting?.raw;
@@ -489,11 +495,11 @@ export default function ChamberScreen({
             envelope={envelope}
             oracle={oracle}
             complete={complete}
-            narrative={iching}
+            narrative={symbolicNarrative}
           />
-          {(finished || (envelope.snapshot.oracle === 18 && !iching)) && (
+          {(finished || ([18, 19].includes(envelope.snapshot.oracle) && !symbolicNarrative)) && (
             <>
-              {(finished || iching) && <Save envelope={envelope} oracle={oracle} narrative={iching} />}
+              {finished && <Save envelope={envelope} oracle={oracle} narrative={symbolicNarrative} />}
               {finished && oracle.gemini && request && (
                 <Commentary draw={request} receipt={envelope.receipt} />
               )}

@@ -31,6 +31,7 @@ import type { TarotSnapshot } from "../experiences/tarotEdition";
 import { tarotStory } from "../experiences/tarotStory";
 import { lenormandStory } from "../ritual/lenormandStory";
 import { ichingStory } from "../chambers/ichingStory";
+import { runeStory } from "../chambers/runeStory";
 import { TRANSIT_REFERENCE, type TransitSnapshot } from "../turning/contracts";
 import { validTransit } from "../turning/validation";
 import {
@@ -241,12 +242,13 @@ function editionFor(snapshot: Snapshot): Chapter["reference"] {
 }
 function narrativeMatches(value: unknown, snapshot: Snapshot): boolean {
   if (snapshot.profile === "turning-sky-v1" || !validNarrative(value, snapshot.oracle)) return false;
-  if (snapshot.oracle === 16 || snapshot.oracle === 17 || snapshot.oracle === 18) {
+  if (snapshot.oracle === 16 || snapshot.oracle === 17 || snapshot.oracle === 18 || snapshot.oracle === 19) {
     const content = (story: Narrative) => story.sections.map(({ id, title, passages }) =>
       [id, title, passages.map((p) => [p.title, p.text, p.coverage, p.rules])]);
     const expected = snapshot.oracle === 16 ? tarotStory(snapshot)
       : snapshot.oracle === 17 ? lenormandStory(snapshot)
-        : "figures" in snapshot ? ichingStory(snapshot) : undefined;
+        : "figures" in snapshot ? ichingStory(snapshot)
+          : "runes" in snapshot ? runeStory(snapshot) : undefined;
     return !!expected && JSON.stringify(content(value)) === JSON.stringify(content(expected));
   }
   if (snapshot.oracle !== 4) return true;
