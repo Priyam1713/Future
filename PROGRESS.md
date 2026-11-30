@@ -1784,3 +1784,8 @@ Current policy: **80/20 practical cores**, permanently recorded in `AGENTS.md`; 
 ## 2026-12-01 — Palmistry photo-to-reading flow
 
 - Made capture, animated photo traces and the local Cheiro reading the first experience at port 8014. The optional annotation inspector is at `/annotate`. Photos and geometry stay outside the reading payload. The experimental detector and manual module gate remain open.
+
+## 2026-12-01 — Palmistry labeled tracing sequence
+
+- Replaced the questionnaire with automatic playback over the submitted photo. Each candidate line, fine crease and possible junction has an on-photo label during its shot. The reading opens automatically and points back to the exact major traces.
+- The photo view now retains pixel-supported segments from some clipped frames. Four original development photos yielded two Life candidates, one Heart candidate and abstention on the dorsal photo. No Head candidate was observed in that probe. Interpretations are experimental, and the frozen consumer gate and native rules remain in place.

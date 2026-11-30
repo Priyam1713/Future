@@ -30,64 +30,38 @@
     </div>
     <p id="status" role="status"></p>
     <section id="inspection" hidden aria-label="Palm traces">
-      <div id="plate">
-        <img id="photo" alt="Your palm photograph">
-        <svg id="ink" aria-hidden="true"></svg>
+      <figure>
+        <div id="plate">
+          <img id="photo" alt="Your palm photograph">
+          <svg id="ink" aria-hidden="true"></svg>
+        </div>
+        <figcaption id="shot" hidden>
+          <span id="shot-title"></span>
+          <span id="shot-detail"></span>
+        </figcaption>
+      </figure>
+      <div id="playback" class="playback" hidden>
+        <button id="play" type="button">Pause</button>
+        <label class="sr-only" for="timeline">Tracing playback position</label>
+        <input id="timeline" type="range" min="0" max="1" step="1" value="0">
+        <button id="replay" type="button">Replay</button>
       </div>
-      <div id="layers" class="layers" aria-label="Visible overlay layers"></div>
+      <div id="layers" class="layers" aria-label="Detected major lines"></div>
       <p class="hint" id="quality"></p>
       <div class="actions inspection-actions">
-        <button class="primary" id="read">Get my reading</button>
-        <button id="replay">Replay tracing</button>
+        <button class="primary" id="view-reading" hidden>View reading</button>
         <button id="replace">New photo</button>
       </div>
+      <details id="detail-list" hidden>
+        <summary>Other detected details</summary>
+        <div id="minor-layers" class="layers" aria-label="Detected fine details"></div>
+      </details>
     </section>
-    <dialog id="confirm" aria-labelledby="confirm-title">
-      <form id="observations">
-        <h2 id="confirm-title">Confirm what you see</h2>
-        <p>Choose one or more visible details for your reading. Leave anything unclear blank.</p>
-        <label>Hand
-          <select name="side" required>
-            <option value="">Choose a hand</option>
-            <option value="left">Left</option>
-            <option value="right">Right</option>
-          </select>
-        </label>
-        <label>Heart line <small>Upper crease below the fingers</small>
-          <select name="heart">
-            <option value="">Unclear</option>
-            <option value="jupiter">Ends below the index finger</option>
-            <option value="between_jupiter_saturn">Ends between index and middle fingers</option>
-            <option value="saturn">Ends below the middle finger</option>
-          </select>
-        </label>
-        <label>Head line <small>Crease crossing the middle of the palm</small>
-          <select name="head">
-            <option value="">Unclear</option>
-            <option value="straight">Clear, straight and unbroken</option>
-            <option value="straight_then_sloping">Straight at first, then gently slopes</option>
-            <option value="slight_slope">Slopes gently</option>
-            <option value="very_sloping">Slopes steeply</option>
-          </select>
-        </label>
-        <label>Life line <small>Crease curving around the base of the thumb</small>
-          <select name="life">
-            <option value="">Unclear or no rising branch</option>
-            <option value="jupiter">Has a rising branch toward the index finger</option>
-          </select>
-        </label>
-        <p id="confirm-error" role="status"></p>
-        <div class="actions">
-          <button class="primary" id="submit">Open reading</button>
-          <button type="button" id="cancel">Back to photo</button>
-        </div>
-      </form>
-    </dialog>
     <article id="reading" hidden tabindex="-1" aria-labelledby="reading-title">
       <h2 id="reading-title"></h2>
-      <p class="hint">A symbolic reading in Cheiro’s tradition.</p>
+      <p class="hint">An experimental symbolic reading in Cheiro’s tradition.</p>
       <div id="passages"></div>
-      <details><summary>Sources and matched details</summary><div id="sources"></div></details>
+      <details id="source-detail"><summary>Source notes</summary><div id="sources"></div></details>
     </article>
     <footer><a href="/annotate">Annotation tools</a></footer>
   </main>

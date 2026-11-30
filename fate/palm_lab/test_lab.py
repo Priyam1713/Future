@@ -3,6 +3,21 @@ from pathlib import Path
 
 from fate.palm_evaluation import FEATURES
 from fate.palm_lab.cohort import score_cohort
+from fate.palm_lab.photo_reading import read_photo
+
+
+class PhotoReadingTests(unittest.TestCase):
+    def test_reading_links_to_detected_features_and_withholds_uncertain_surface(self):
+        result = {"quality_failures": [], "candidates": {
+            "head": {"normalized_points": [[.2, .4], [.6, .55]]}}}
+        reading = read_photo(result)
+        self.assertEqual([row["feature"] for row in reading["passages"]], ["head"])
+        self.assertIn("downward", reading["passages"][0]["context"])
+        self.assertTrue(reading["references"])
+        result["quality_failures"].append("surface_unclear")
+        self.assertFalse(read_photo(result)["references"])
+        result["candidates"].clear()
+        self.assertFalse(read_photo(result)["passages"])
 
 
 class CohortTests(unittest.TestCase):
@@ -49,6 +64,17 @@ class RecognitionTests(unittest.TestCase):
         self.assertEqual(set(candidates), {"heart", "head", "life"})
         self.assertGreater(p.cv.countNonZero(mask), 180)
         self.assertFalse(p.cv.countNonZero(mask[region == 0]))
+
+    def test_transverse_recovery_stays_on_skeleton_and_avoids_duplicates(self):
+        p = self.pipeline
+        thin = p.np.zeros((p.SIZE, p.SIZE), dtype=p.np.uint8)
+        p.cv.line(thin, (140, 234), (258, 260), 255, 1)
+        candidates = {}
+        p.recover_transverse_paths(thin, candidates, [])
+        self.assertEqual(set(candidates), {"head"})
+        path, score = candidates["head"]
+        self.assertIsNone(score)
+        self.assertTrue(all(thin[round(y), round(x)] for x, y in path))
 
     def test_photo_normalization_round_trip_and_negative(self):
         p = self.pipeline

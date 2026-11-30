@@ -1,6 +1,6 @@
 # The Hand in Ink · local Palmistry Lab
 
-The main page takes one photograph at a time, animates crease candidates directly over it, and opens a local Cheiro reading after you confirm visible features. The [annotation inspector](http://localhost:8014/annotate) keeps experimental paths separate from reviewer traces and exports. The FATE gallery still uses its existing Palmistry flow.
+The main page takes one photo, plays a labeled tracing sequence over it and automatically shows an experimental Cheiro reading from the detected major lines. Each passage links back to its trace. The [annotation inspector](http://localhost:8014/annotate) keeps experimental paths separate from reviewer traces and exports. The FATE gallery still uses its existing Palmistry flow.
 
 ## Windows launch
 
@@ -32,7 +32,7 @@ adb reverse --remove tcp:8014
 
 ## Manual test
 
-On the main page, take or upload a photo. Watch the paths draw, toggle a colored layer, replay the trace and open a reading after confirming one visible feature. Try a second photo and verify that the first trace and reading clear. The steps below exercise the separate annotation inspector.
+On the main page, take or upload a photo. Watch the labeled sequence, replay or scrub it, then use a reading’s **See on photo** button to return to the exact crease. Try a second photo and verify that the first trace and reading clear. The steps below exercise the separate annotation inspector.
 
 1. In **Explore detections**, consent to local processing. Upload a well-lit left and right palm in separate sessions, keeping the wrist and fingertips in frame. Try **Open camera** on the phone too. Record the phone/browser and whether the stream stops after capture.
 2. Check side, normalization, the palm outline and joint positions against each photo. Try a rotated copy and a deliberately mirrored copy. Enable **Photo is mirrored** for the latter, select **Analyze again**, and check that the proposed subject side returns to the original.

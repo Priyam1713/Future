@@ -11,7 +11,8 @@ from urllib.request import urlopen
 ROOT = Path(__file__).parent
 DEFAULT_MODEL = Path("tmp/palm-lab/hand_landmarker.task")
 ASSETS = {"/": ("reading.html", "text/html"), "/reading.js": ("reading.js", "text/javascript"),
-          "/reading.css": ("reading.css", "text/css"), "/annotate": ("index.html", "text/html"),
+          "/reading.css": ("reading.css", "text/css"), "/trace-film.js": ("trace-film.js", "text/javascript"),
+          "/annotate": ("index.html", "text/html"),
           "/lab.js": ("lab.js", "text/javascript"), "/lab.css": ("lab.css", "text/css")}
 
 
@@ -28,8 +29,7 @@ def fetch_model(path, url, expected):
 def serve(port, recognize):
     import cv2 as cv
 
-    from fate.palm_reading import PalmInput, read
-
+    from .photo_reading import read_photo
     from .recognition import MAX_BYTES, decode, image_url
 
     lock = Lock()
@@ -72,17 +72,6 @@ def serve(port, recognize):
             if (host not in hosts or self.headers.get("Origin") != f"http://{host}"
                     or self.headers.get("X-Palm-Lab") != "1"):
                 return self.json(403, {"error": "Open the inspector from its localhost address."})
-            if self.path == "/reading":
-                try:
-                    length = int(self.headers.get("Content-Length", "0"))
-                    if not 0 < length <= 4096:
-                        raise ValueError()
-                    report = read(PalmInput.model_validate_json(self.rfile.read(length)))
-                except (OSError, ValueError):
-                    return self.json(400, {"error": "Review the visible details and confirm them before reading."})
-                hand = report["native"]["hands"][0]
-                return self.json(200, {"narrative": report["narrative"], "source": report["native"]["source"],
-                                       "rules": hand["readings"] + report["supplement"]})
             if self.path not in ("/inspect", "/decode"):
                 return self.json(404, {"error": "Unknown local resource."})
             surface = self.headers.get("X-Palm-Surface", "unknown")
@@ -100,9 +89,12 @@ def serve(port, recognize):
                     raise ValueError("The upload was incomplete.")
                 rgb, metadata = decode(raw)
                 if self.path == "/inspect":
+                    reading_view = self.headers.get("X-Palm-View") == "reading"
                     outcome = recognize.analyze(rgb, metadata, mirrored=mirror == "1",
                                                 surface=surface, previews=True,
-                                                reading_view=self.headers.get("X-Palm-View") == "reading")
+                                                reading_view=reading_view)
+                    if reading_view:
+                        outcome["reading"] = read_photo(outcome)
                 else:
                     outcome = {"metadata": metadata,
                                "original": image_url(cv.cvtColor(rgb, cv.COLOR_RGB2BGR), "jpeg")}

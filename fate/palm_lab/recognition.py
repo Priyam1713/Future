@@ -14,6 +14,7 @@ MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/"
              "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task")
 MODEL_HASH = "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1"
 MODEL_ID = f"fate-palm-opencv-v1+mediapipe-0.10.32:{MODEL_HASH}"
+FILM_MODEL_ID = f"fate-palm-opencv-film-v2+mediapipe-0.10.32:{MODEL_HASH}"
 MAX_BYTES = 20 * 1024 * 1024
 SIZE = 480
 LINES = ("heart", "head", "life")
@@ -140,6 +141,32 @@ def find_creases(gray, region):
     return thin, candidates, centers[1:][:160], detail_paths
 
 
+def recover_transverse_paths(thin, candidates, detail_paths):
+    """Recover supported pieces of transverse ridges merged with other creases."""
+    for feature, top, bottom in (("heart", .23, .45), ("head", .42, .65)):
+        if feature in candidates:
+            continue
+        band = thin.copy()
+        band[:round(top * SIZE)] = 0
+        band[round(bottom * SIZE):] = 0
+        count, labels, stats, _ = cv.connectedComponentsWithStats(band)
+        for i in sorted(range(1, count), key=lambda i: -int(stats[i, cv.CC_STAT_WIDTH]))[:8]:
+            if stats[i, cv.CC_STAT_WIDTH] < .16 * SIZE:
+                break
+            y, x = np.where(labels == i)
+            path = path_from_component(np.column_stack((x, y)))
+            span_x, span_y = np.ptp(path, axis=0)
+            if span_x < .16 * SIZE or span_x < 1.3 * span_y:
+                continue
+            if any(np.linalg.norm(path[:, None] - used[None, :], axis=2).min(axis=1).mean() < 14
+                   for used, _ in candidates.values()):
+                continue
+            candidates[feature] = (path, None)
+            detail_paths[:] = [detail for detail in detail_paths if
+                               np.linalg.norm(path[:, None] - detail[None, :], axis=2).min(axis=1).mean() >= 14]
+            break
+
+
 class Recognizer:
     def __init__(self, path):
         model = path.read_bytes()
@@ -152,7 +179,8 @@ class Recognizer:
     def analyze(self, rgb, metadata, *, mirrored=False, surface="unknown", previews=False, reading_view=False):
         height, width = rgb.shape[:2]
         result = self.detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
-        output = {"model_id": MODEL_ID, "metadata": {**metadata, "input_mirrored": mirrored},
+        output = {"model_id": FILM_MODEL_ID if reading_view else MODEL_ID,
+                  "metadata": {**metadata, "input_mirrored": mirrored},
                   "surface": {"automatic": None, "declared": surface},
                   "hand": None, "palm_region": None, "quality": {}, "quality_failures": [],
                   "features": {}, "candidates": {}, "junctions": [], "abstained": []}
@@ -213,7 +241,8 @@ class Recognizer:
         if surface == "unknown" and output["surface"]["automatic"] != "palm":
             failures.append("back_candidate" if output["surface"]["automatic"] == "back"
                             else "surface_unclear")
-            return finish()
+            if not reading_view or output["surface"]["automatic"] == "back":
+                return finish()
         if output["surface"]["automatic"] == "palm":
             output["features"]["palm"] = {"label": "present", "points": output["palm_region"]["points"]}
         output["features"]["orientation"] = {"label": side, "rotation_degrees": rotation}
@@ -235,16 +264,29 @@ class Recognizer:
             failures.append("poor_exposure_or_contrast")
         if sharpness < 12:
             failures.append("possible_blur_or_low_texture")
-        if sharpness < 4 or any(flag != "possible_blur_or_low_texture" for flag in failures):
+        blocked = ("poor_exposure_or_contrast" in failures if reading_view else
+                   any(flag != "possible_blur_or_low_texture" for flag in failures))
+        if sharpness < 4 or blocked:
             return finish()
         thin, candidates, junctions, detail_paths = find_creases(gray, region)
+        if reading_view:
+            recover_transverse_paths(thin, candidates, detail_paths)
         if previews:
             if not reading_view:
                 mask = np.zeros((SIZE, SIZE, 4), dtype=np.uint8)
                 mask[thin != 0] = (255, 217, 152, 200)
                 output["crease_mask"] = image_url(mask, "png")
             output["detail_paths"] = [original_points(path) for path in detail_paths]
-            output["detail_junctions"] = original_points(junctions.astype(np.float32)) if len(junctions) else []
+            points = original_points(junctions.astype(np.float32)) if len(junctions) else []
+            if reading_view:
+                separated = []
+                for point in points:
+                    if all(np.linalg.norm(np.subtract(point, other)) >= .038 for other in separated):
+                        separated.append(point)
+                    if len(separated) == 8:
+                        break
+                points = separated
+            output["detail_junctions"] = points
         output["junctions"] = (junctions / SIZE).tolist()
         for feature, (path, strength) in candidates.items():
             points = original_points(path)

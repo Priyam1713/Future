@@ -98,11 +98,34 @@ try {
   assert.equal(expected.status, 200);
   const image = await expected.json();
   assert.equal(image.normalized, undefined);
+  assert.equal(image.reading.passages[0].feature, "life");
+  const cameraPhoto = "data:image/png;base64," + (await readFile(fixture)).toString("base64");
   for (const width of [390, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 850 },
       reducedMotion: width === 390 ? "reduce" : "no-preference" });
     const errors = [];
+    const posts = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (request) => { if (request.method() === "POST") posts.push(request.url()); });
+    await page.addInitScript((url) => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d");
+        const feed = canvas.captureStream(30);
+        const draw = () => {
+          if (feed.getVideoTracks()[0].readyState === "ended") return;
+          context.drawImage(image, 0, 0);
+          requestAnimationFrame(draw);
+        };
+        draw();
+        return feed;
+      };
+    }, cameraPhoto);
     await page.goto(local);
     await page.locator("#upload").setInputFiles(fixture);
     const trace = page.locator('#ink [data-key="life"] polyline');
@@ -110,29 +133,32 @@ try {
     const [w, h] = image.metadata.working_size;
     assert.equal(await trace.getAttribute("points"),
       image.candidates.life.points.map(([x, y]) => [x * w, y * h]).join(" "));
-    assert(await page.locator("#ink .ring").count() > 0);
-    assert.equal(await trace.evaluate((line) => getComputedStyle(line).animationName), width === 390 ? "none" : "trace");
-    const toggle = page.getByRole("button", { name: "Life line", exact: true });
-    await toggle.click();
-    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
-    await toggle.click();
-    await page.getByRole("button", { name: "Replay tracing" }).click();
+    assert.equal(await page.locator("#ink .ring").count(), image.detail_junctions.length);
+    assert.equal(await page.locator("#ink .trace-label").count(),
+      Object.keys(image.candidates).length + image.detail_paths.length + image.detail_junctions.length);
+    if (width === 1280) {
+      await page.waitForFunction(() => {
+        const line = document.querySelector('#ink [data-key="life"] polyline');
+        const offset = Number(line.style.strokeDashoffset);
+        return offset > 0 && offset < 1;
+      });
+      assert.equal(await page.locator('#ink .trace-label[data-state="active"] text').textContent(), "Life line");
+      await page.getByRole("button", { name: "Pause", exact: true }).click();
+      const position = await page.locator("#timeline").inputValue();
+      await page.waitForTimeout(100);
+      assert.equal(await page.locator("#timeline").inputValue(), position);
+      await page.getByRole("button", { name: "Play", exact: true }).click();
+    }
+    await page.getByRole("heading", { name: "Reading from your photo" }).waitFor({ timeout: 15000 });
+    assert.equal(await page.locator("form, dialog").count(), 0);
+    assert.equal(await page.locator("#passages section").count(), image.reading.passages.length);
+    await page.getByText("Source notes", { exact: true }).click();
+    assert.match(await page.locator("#sources").innerText(), /p81/);
+    await page.getByRole("button", { name: "See life line on photo" }).click();
+    await page.waitForFunction(() => document.querySelector("#shot-title").textContent === "Life line");
+    await page.getByRole("button", { name: "Replay", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector("#shot-title").textContent === "Trace complete");
     await page.screenshot({ path: `${output}/reading-${width}.png`, fullPage: true, animations: "disabled" });
-    await page.getByRole("button", { name: "Get my reading" }).click();
-    const dialog = page.getByRole("dialog");
-    assert(await dialog.isVisible());
-    await dialog.getByRole("button", { name: "Open reading" }).click();
-    assert.match(await page.locator("#confirm-error").innerText(), /at least one/);
-    await dialog.locator('[name="head"]').selectOption("very_sloping");
-    const reading = page.waitForResponse((response) => response.url() === local + "/reading");
-    await dialog.getByRole("button", { name: "Open reading" }).click();
-    const report = await reading;
-    assert.deepEqual(report.request().postDataJSON(), { confirmed: true,
-      hand: { side: "left", lines: { head: { presence: "present", curvature: "very_sloping" } } } });
-    assert.equal(report.status(), 200);
-    await page.getByRole("heading", { name: "Patterns in the hand" }).waitFor();
-    await page.getByText("Sources and matched details").click();
-    assert.match(await page.locator("#sources").innerText(), /pp88-89/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     await page.getByRole("button", { name: "New photo" }).click();
     assert.equal(await page.locator("#reading").isVisible(), false);
@@ -142,9 +168,11 @@ try {
       await page.waitForFunction(() => !document.querySelector("#take").disabled);
       const camera = await page.locator("video").evaluateHandle((el) => el.srcObject);
       await page.getByRole("button", { name: "Capture palm" }).click();
-      await page.waitForFunction(() => !!document.querySelector("#quality").textContent);
+      await page.getByRole("heading", { name: "Reading from your photo" }).waitFor();
+      assert(await page.locator('#ink [data-key="life"] polyline').count());
       assert(await camera.evaluate((stream) => stream.getTracks().every((track) => track.readyState === "ended")));
     }
+    assert.deepEqual(posts, Array(width === 390 ? 2 : 1).fill(local + "/inspect"));
     assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0]);
     assert.deepEqual(errors, []);
     await page.close();
