@@ -62,16 +62,15 @@ figure { margin: 0; }
   stroke-dashoffset: 1;
   filter: drop-shadow(0 0 4px currentColor);
 }
-.ring, g[data-key="crease"] .trace-shape { stroke-width: 1.8; }
 #ink .heart, button[data-layer="heart"] { color: #ff9ec7; }
 #ink .head, button[data-layer="head"] { color: #95deff; }
 #ink .life, button[data-layer="life"] { color: #aaffbc; }
-#ink .crease, button[data-layer="crease"] { color: #ffcf85; }
-#ink .junction, button[data-layer="junction"] { color: #e9bcff; }
 .mark[data-state="traced"] { opacity: .7; }
 .mark[data-state="pending"] { visibility: hidden; }
+.trace-endpoint { display: none; fill: #19151e; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.mark[data-state="traced"] .trace-endpoint { display: inline; }
 .trace-label { opacity: 0; transition: opacity .16s ease; }
-.trace-label[data-state="active"], .trace-label[data-state="traced"][data-persistent="true"] { opacity: 1; }
+.trace-label[data-state="active"], .trace-label[data-state="traced"] { opacity: 1; }
 .trace-label rect { fill: #19151e; }
 .trace-label line { stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .trace-label text { fill: currentColor; font-weight: 650; }
@@ -100,7 +99,6 @@ figure { margin: 0; }
 .layers { margin-top: .8rem; }
 .layers button { font-size: .9rem; }
 .layers button[aria-current="true"] { border-color: currentColor; }
-#detail-list { margin-top: 1rem; }
 article {
   padding: clamp(1rem, 4vw, 2rem);
   margin-top: 1.5rem;

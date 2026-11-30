@@ -32,16 +32,16 @@ function reset() {
   film = undefined;
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = undefined;
-  for (const id of ["ink", "layers", "minor-layers", "passages", "sources"]) $(id).replaceChildren();
+  for (const id of ["ink", "layers", "passages", "sources"]) $(id).replaceChildren();
   $("photo").removeAttribute("src");
-  for (const id of ["inspection", "reading", "playback", "shot", "detail-list", "view-reading"]) $(id).hidden = true;
+  for (const id of ["inspection", "reading", "playback", "shot", "view-reading"]) $(id).hidden = true;
   $("capture").hidden = false;
   $("upload").value = "";
   $("status").textContent = "";
   $("quality").textContent = "";
   $("shot-title").textContent = "";
   $("shot-detail").textContent = "";
-  $("detail-list").open = $("source-detail").open = false;
+  $("source-detail").open = false;
 }
 
 async function analyze(file) {
@@ -68,14 +68,14 @@ async function analyze(file) {
     URL.revokeObjectURL(previewUrl);
     previewUrl = undefined;
     film = new TraceFilm(data, {
-      ink: $("ink"), layers: $("layers"), minorLayers: $("minor-layers"), controls: $("playback"),
+      ink: $("ink"), layers: $("layers"), controls: $("playback"),
       detail: $("shot-detail"), title: $("shot-title"), shot: $("shot"), slider: $("timeline"),
-      play: $("play"), replay: $("replay"), details: $("detail-list"),
+      play: $("play"), replay: $("replay"),
     }, () => showReading(data.reading));
     $("status").textContent = "";
     const warning = data.quality_failures.map((flag) => qualityMessages[flag]).filter(Boolean)[0];
     $("quality").textContent = [
-      film.marks.length ? "Overlays show experimental detections from this photo." : "No crease paths could be traced.",
+      film.marks.length ? "Overlays show the visible sections of detected creases." : "No major crease was clear enough to trace.",
       warning,
     ].filter(Boolean).join(" ");
     $("plate").scrollIntoView({ block: "nearest" });

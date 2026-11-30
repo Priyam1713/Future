@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from fate.palm_evaluation import FEATURES
+from fate.palm_evaluation import FEATURES, geometry_error
 from fate.palm_lab.cohort import score_cohort
 from fate.palm_lab.photo_reading import read_photo
 
@@ -65,16 +65,27 @@ class RecognitionTests(unittest.TestCase):
         self.assertGreater(p.cv.countNonZero(mask), 180)
         self.assertFalse(p.cv.countNonZero(mask[region == 0]))
 
-    def test_transverse_recovery_stays_on_skeleton_and_avoids_duplicates(self):
+    def test_principal_search_follows_shifted_creases_and_ignores_blank_pixels(self):
+        from fate.palm_lab.principal_creases import principal_creases
+
         p = self.pipeline
-        thin = p.np.zeros((p.SIZE, p.SIZE), dtype=p.np.uint8)
-        p.cv.line(thin, (140, 234), (258, 260), 255, 1)
-        candidates = {}
-        p.recover_transverse_paths(thin, candidates, [])
-        self.assertEqual(set(candidates), {"head"})
-        path, score = candidates["head"]
-        self.assertIsNone(score)
-        self.assertTrue(all(thin[round(y), round(x)] for x, y in path))
+        joints = p.np.zeros((21, 2))
+        joints[[0, 5, 9, 17]] = [[240, 398], [159, 112], [240, 100], [358, 152]]
+        gray = p.np.full((p.SIZE, p.SIZE), 172, p.np.uint8)
+        mask = p.np.full_like(gray, 255)
+        self.assertEqual(principal_creases(gray, mask, joints), {})
+        expected = {
+            "heart": [(191, 122), (221, 144), (275, 182), (342, 199), (399, 216)],
+            "head": [(112, 146), (183, 170), (239, 202), (309, 238), (377, 274)],
+            "life": [(122, 208), (160, 202), (195, 222), (215, 266), (226, 321), (213, 360), (167, 393)],
+        }
+        for curve in expected.values():
+            p.cv.polylines(gray, [p.np.array(curve)], False, 65, 4, p.cv.LINE_AA)
+        found = principal_creases(gray, mask, joints)
+        self.assertEqual(set(found), set(expected))
+        for name, (path, _) in found.items():
+            self.assertLess(geometry_error((p.np.array(expected[name]) / p.SIZE).tolist(),
+                                           (path / p.SIZE).tolist()), .035, name)
 
     def test_photo_normalization_round_trip_and_negative(self):
         p = self.pipeline

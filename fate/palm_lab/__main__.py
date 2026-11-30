@@ -115,8 +115,8 @@ def serve(port, recognize):
             pass
 
 
-def predict(manifest, output, operator, recognize):
-    from .recognition import MAX_BYTES, MODEL_ID, decode
+def predict(manifest, output, operator, recognize, principal=False):
+    from .recognition import FILM_MODEL_ID, MAX_BYTES, MODEL_ID, decode
 
     entries = json.loads(manifest.read_text(encoding="utf-8"))
     photos = []
@@ -130,11 +130,13 @@ def predict(manifest, output, operator, recognize):
         file = manifest.parent / entry["file"]
         with file.open("rb") as stream:
             rgb, metadata = decode(stream.read(MAX_BYTES + 1))
-        result = recognize.analyze(rgb, metadata, mirrored=entry.get("mirrored") is True)
+        result = recognize.analyze(rgb, metadata, mirrored=entry.get("mirrored") is True,
+                                   reading_view=principal)
         photos.append({"id": entry["id"], "image_sha256": metadata["image_sha256"],
                        "features": result["features"], "quality_failures": result["quality_failures"]})
     with output.open("x", encoding="utf-8") as stream:
-        json.dump({"schema_version": 1, "model_id": MODEL_ID, "operator": operator, "photos": photos},
+        json.dump({"schema_version": 1, "model_id": FILM_MODEL_ID if principal else MODEL_ID,
+                   "operator": operator, "photos": photos},
                   stream, indent=2, allow_nan=False)
 
 
@@ -151,6 +153,7 @@ def main():
     batch.add_argument("manifest", type=Path)
     batch.add_argument("output", type=Path)
     batch.add_argument("--operator", required=True)
+    batch.add_argument("--principal", action="store_true", help="evaluate the photo view's principal-crease tracer")
     args = parser.parse_args()
     try:
         if args.command == "fetch-model":
@@ -158,7 +161,7 @@ def main():
         elif args.command == "serve":
             serve(args.port, Recognizer(args.model))
         else:
-            predict(args.manifest, args.output, args.operator, Recognizer(args.model))
+            predict(args.manifest, args.output, args.operator, Recognizer(args.model), args.principal)
     except (OSError, ValueError, KeyError) as exc:
         parser.error(str(exc))
 

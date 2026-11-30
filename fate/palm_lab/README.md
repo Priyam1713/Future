@@ -1,6 +1,6 @@
 # The Hand in Ink · local Palmistry Lab
 
-The main page takes one photo, plays a labeled tracing sequence over it and automatically shows an experimental Cheiro reading from the detected major lines. Each passage links back to its trace. The [annotation inspector](http://localhost:8014/annotate) keeps experimental paths separate from reviewer traces and exports. The FATE gallery still uses its existing Palmistry flow.
+The main page traces the visible Heart, Head and Life creases separately, plays a labeled sequence over the photo and opens an experimental Cheiro reading. Each passage links back to its trace. The [annotation inspector](http://localhost:8014/annotate) keeps the earlier baseline available for comparison and private labels. The FATE gallery still uses its existing Palmistry flow.
 
 ## Windows launch
 
@@ -65,6 +65,8 @@ $palmLabels = (Get-ChildItem D:\PrivatePalm\adjudicated\*.json).FullName
 
 The operator and reviewer identities must differ. The wrapper verifies subject-disjoint train, calibration and test partitions, rejects duplicate digests, and adapts the existing Block 14 scorer without changing its geometry or tolerance. It reports photo-level Wilson intervals and same-hand pair agreement on class and localization against each photo’s label. Photo-level intervals are descriptive for repeated shots. Release estimates still need predeclared subject-level resampling or other appropriate cluster-aware intervals. Use the original scorer directly for one independently labeled photo or an already assembled pair of version-1 files. Exploratory labels are deliberately rejected by the independent scorer.
 
+Add `--principal` to the `predict` command to score the current photo-view tracer. It uses separate anatomy-guided regions, paired pixel contrast across the crease and curvature-aware tracking. It keeps a visible path only when there is sufficient pixel support. The search regions are engineering priors and do not supply crease points or source interpretations. Fine creases and junctions are outside this profile. [Background on tracing curvilinear structures](https://www.computer.org/csdl/journal/tp/1998/02/i0113/13rRUyfbwrN)
+
 ## Current boundaries
 
 MediaPipe estimates pose and handedness. A geometric chirality check can suggest palm or back when the projected hand is open and the raw handedness score passes a screening cutoff. Rolled, edge-on, malformed or incorrectly mirrored inputs can mislead it. OpenCV separately registers, enhances and skeletonizes dark image structures. Potential junctions include noise. The palm outline is a pose-derived hull. Raw handedness score and crease strength are uncalibrated, and the same photograph mirrored or rotated can change the detector's outcome. The prototype offers no automatic minor line, marking, tactile quality or symbolic reading. One photo per session captures the current lab scope.
@@ -80,4 +82,4 @@ npx --prefix fate/web playwright install chromium
 node fate/palm_lab/verify-browser.mjs
 ```
 
-The browser check requires the running lab at port 8014. It uses the repository’s existing CC0 fixture and a synthetic camera stream to test browser behavior.
+The browser check requires the running lab at port 8014. It uses the repository’s existing CC0 fixture to test the inspector and the photo view’s abstention. Set `FATE_PALM_QA_THREE_LINES` to a locally held photograph with three visible creases to exercise the positive upload and synthetic camera paths. The script does not save screenshots of that private fixture.

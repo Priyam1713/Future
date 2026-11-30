@@ -5,6 +5,8 @@ import { chromium } from "../web/node_modules/playwright/index.mjs";
 
 const local = "http://localhost:8014";
 const fixture = "workbench/tests/assets/palm-cc0.png";
+// A local, visibly three-crease photo can verify the positive path without adding it to Git.
+const filmFixture = process.env.FATE_PALM_QA_THREE_LINES;
 const output = "tmp/palm-lab/browser";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
@@ -92,14 +94,26 @@ try {
   const rejected = await fetch(local + "/inspect", { method: "POST", body: Buffer.from("test") });
   assert.equal(rejected.status, 403);
   const expected = await fetch(local + "/inspect", {
-    method: "POST", body: await readFile(fixture),
+    method: "POST", body: await readFile(filmFixture ?? fixture),
     headers: { Origin: local, "X-Palm-Lab": "1", "X-Palm-View": "reading" },
   });
   assert.equal(expected.status, 200);
   const image = await expected.json();
   assert.equal(image.normalized, undefined);
-  assert.equal(image.reading.passages[0].feature, "life");
-  const cameraPhoto = "data:image/png;base64," + (await readFile(fixture)).toString("base64");
+  assert.deepEqual(Object.keys(image.candidates), filmFixture ? ["heart", "head", "life"] : []);
+  if (filmFixture) {
+    for (let i = 0; i < 3; i++) {
+      const again = await fetch(local + "/inspect", {
+        method: "POST", body: await readFile(filmFixture),
+        headers: { Origin: local, "X-Palm-Lab": "1", "X-Palm-View": "reading" },
+      });
+      assert.equal(again.status, 200);
+      assert.deepEqual((await again.json()).candidates, image.candidates);
+    }
+  }
+  const extension = (filmFixture ?? fixture).split(".").at(-1).toLowerCase();
+  const media = extension === "jpg" ? "jpeg" : extension;
+  const cameraPhoto = `data:image/${media};base64,` + (await readFile(filmFixture ?? fixture)).toString("base64");
   for (const width of [390, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 850 },
       reducedMotion: width === 390 ? "reduce" : "no-preference" });
@@ -127,22 +141,37 @@ try {
       };
     }, cameraPhoto);
     await page.goto(local);
-    await page.locator("#upload").setInputFiles(fixture);
-    const trace = page.locator('#ink [data-key="life"] polyline');
+    await page.locator("#upload").setInputFiles(filmFixture ?? fixture);
+    if (!filmFixture) {
+      await page.getByRole("heading", { name: "Reading unavailable" }).waitFor();
+      assert.equal(await page.locator("#ink .trace-shape").count(), 0);
+      assert.equal(await page.locator("#playback").isVisible(), false);
+      assert.deepEqual(posts, [local + "/inspect"]);
+      assert.deepEqual(errors, []);
+      await page.close();
+      console.log(`Photo view abstention passed at ${width}px.`);
+      continue;
+    }
+    const trace = page.locator('#ink [data-key="heart"] polyline');
     await trace.waitFor({ state: "attached" });
     const [w, h] = image.metadata.working_size;
     assert.equal(await trace.getAttribute("points"),
-      image.candidates.life.points.map(([x, y]) => [x * w, y * h]).join(" "));
-    assert.equal(await page.locator("#ink .ring").count(), image.detail_junctions.length);
-    assert.equal(await page.locator("#ink .trace-label").count(),
-      Object.keys(image.candidates).length + image.detail_paths.length + image.detail_junctions.length);
+      image.candidates.heart.points.map(([x, y]) => [x * w, y * h]).join(" "));
+    for (const name of ["head", "life"]) {
+      assert.equal(await page.locator(`#ink [data-key="${name}"] polyline`).getAttribute("points"),
+        image.candidates[name].points.map(([x, y]) => [x * w, y * h]).join(" "));
+    }
+    assert.equal(await page.locator("#ink .trace-endpoint").count(), 6);
+    assert.equal(await page.locator("#ink .trace-label").count(), 3);
+    assert.deepEqual(await page.locator("#ink .trace-label text").allTextContents(),
+      ["Heart line", "Head line", "Life line"]);
     if (width === 1280) {
       await page.waitForFunction(() => {
-        const line = document.querySelector('#ink [data-key="life"] polyline');
+        const line = document.querySelector('#ink [data-key="heart"] polyline');
         const offset = Number(line.style.strokeDashoffset);
         return offset > 0 && offset < 1;
       });
-      assert.equal(await page.locator('#ink .trace-label[data-state="active"] text').textContent(), "Life line");
+      assert.equal(await page.locator('#ink .trace-label[data-state="active"] text').textContent(), "Heart line");
       await page.getByRole("button", { name: "Pause", exact: true }).click();
       const position = await page.locator("#timeline").inputValue();
       await page.waitForTimeout(100);
@@ -150,6 +179,17 @@ try {
       await page.getByRole("button", { name: "Play", exact: true }).click();
     }
     await page.getByRole("heading", { name: "Reading from your photo" }).waitFor({ timeout: 15000 });
+    assert(await page.locator("#ink").evaluate((ink) => {
+      const boxes = [...ink.querySelectorAll(".trace-label rect")].map((rect) => rect.getBBox());
+      return [...ink.querySelectorAll(".trace-shape")].every((path) => {
+        const length = path.getTotalLength();
+        for (let i = 0; i <= 100; i++) {
+          const { x, y } = path.getPointAtLength(length * i / 100);
+          if (boxes.some((r) => x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.height)) return false;
+        }
+        return true;
+      });
+    }));
     assert.equal(await page.locator("form, dialog").count(), 0);
     assert.equal(await page.locator("#passages section").count(), image.reading.passages.length);
     await page.getByText("Source notes", { exact: true }).click();
@@ -158,7 +198,6 @@ try {
     await page.waitForFunction(() => document.querySelector("#shot-title").textContent === "Life line");
     await page.getByRole("button", { name: "Replay", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("#shot-title").textContent === "Trace complete");
-    await page.screenshot({ path: `${output}/reading-${width}.png`, fullPage: true, animations: "disabled" });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     await page.getByRole("button", { name: "New photo" }).click();
     assert.equal(await page.locator("#reading").isVisible(), false);
@@ -169,7 +208,7 @@ try {
       const camera = await page.locator("video").evaluateHandle((el) => el.srcObject);
       await page.getByRole("button", { name: "Capture palm" }).click();
       await page.getByRole("heading", { name: "Reading from your photo" }).waitFor();
-      assert(await page.locator('#ink [data-key="life"] polyline').count());
+      assert.equal(await page.locator("#ink .trace-shape").count(), 3);
       assert(await camera.evaluate((stream) => stream.getTracks().every((track) => track.readyState === "ended")));
     }
     assert.deepEqual(posts, Array(width === 390 ? 2 : 1).fill(local + "/inspect"));

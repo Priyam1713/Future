@@ -1789,3 +1789,8 @@ Current policy: **80/20 practical cores**, permanently recorded in `AGENTS.md`; 
 
 - Replaced the questionnaire with automatic playback over the submitted photo. Each candidate line, fine crease and possible junction has an on-photo label during its shot. The reading opens automatically and points back to the exact major traces.
 - The photo view now retains pixel-supported segments from some clipped frames. Four original development photos yielded two Life candidates, one Heart candidate and abstention on the dorsal photo. No Head candidate was observed in that probe. Interpretations are experimental, and the frozen consumer gate and native rules remain in place.
+
+## 2026-12-01 — Palmistry principal-crease tracing
+
+- Replaced fragment joining in the photo view with separate Heart, Head and Life pixel searches. Trace endpoints remain visible and label placement avoids obscuring the lines. Unclassified texture stays in the optional inspector.
+- The supplied JPEG produced all three paths in ten identical repeats. Two JPEG recompressions, a resize, a rotation and a mirror retained all three labels. Maximum drift across those variants was 0.0261 in normalized image coordinates. These are single-image development checks. Independent localization and the manual module gate remain open.
